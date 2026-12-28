@@ -15,7 +15,8 @@ const code = ref('')
 const approving = ref(false)
 const creds = ref(null)
 const advancedOpen = ref(false)
-const server = `${location.origin}/media/jellyfin`
+// Its own address, only at home and over Tailscale: a TV can't sign in to TPCloud.
+const server = computed(() => props.status?.screens_url || '')
 
 // Discover & TMDB settings (admin)
 const tmdbKey = ref('')
@@ -144,9 +145,9 @@ const usedPct = computed(() => (disk.value?.total ? Math.round(((disk.value.tota
 
     <ListSection
       :header="t('External players', 'Reproductores externos')"
-      :footer="t('Works at home and away via your TPCloud address. Tap any row to copy.', 'Funciona tanto en casa como fuera usando tu dirección de TPCloud. Pulsa cualquier fila para copiarla.')"
+      :footer="t('Works at home, and away with Tailscale on. Tap any row to copy.', 'Funciona en casa, y fuera con Tailscale activado. Pulsa cualquier fila para copiarla.')"
     >
-      <ListRow :title="t('Server', 'Servidor')" :value="server" wrap-value clickable :chevron="false" @click="copy(server)" />
+      <ListRow v-if="server" :title="t('Server', 'Servidor')" :value="server" wrap-value clickable :chevron="false" @click="copy(server)" />
       <template v-if="creds">
         <ListRow :title="t('User', 'Usuario')" :value="creds.username" clickable :chevron="false" @click="copy(creds.username)" />
         <ListRow :title="t('Password', 'Contraseña')" :value="creds.password" wrap-value clickable :chevron="false" @click="copy(creds.password)" />

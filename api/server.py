@@ -30,6 +30,7 @@ import os
 import queue as pyqueue
 import re
 import shutil
+import socket
 import sys
 import threading
 import time
@@ -467,6 +468,18 @@ def card(item: dict, sources_out: dict | None = None, warm_out: list | None = No
 
 # ── What each endpoint answers ───────────────────────────────────────────────────────────
 
+def screens_url() -> str | None:
+    """Where a TV or another app finds Jellyfin: plain http on this server's own address, which only
+    answers at home and over Tailscale (tpcloud-module.json, `lan`). An IP because few TVs know
+    `.local` names."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))  # sends nothing: only asks which address it would leave from
+            return f"http://{s.getsockname()[0]}{PREFIX}/jellyfin"
+        except OSError:
+            return None
+
+
 def status(admin: bool) -> dict:
     apps = ["jellyfin", "radarr", "sonarr", "prowlarr", "qbittorrent"]
     disk = shutil.disk_usage(STORAGE) if STORAGE and os.path.isdir(STORAGE) else None
@@ -501,6 +514,7 @@ def status(admin: bool) -> dict:
         "disk": {"total": disk.total, "free": disk.free} if disk else None,
         "discover": discover.public_config(),
         "quality": quality.public_config(),
+        "screens_url": screens_url(),
     }
 
 

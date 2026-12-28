@@ -13,6 +13,8 @@ import urllib.request
 
 PREFIX = os.environ.get("TPCLOUD_PREFIX", "/media")
 DATA = os.environ.get("TPCLOUD_DATA", "")
+if not os.path.isabs(DATA):  # a relative one would write wherever this was started from
+    raise SystemExit("TPCLOUD_DATA must be the absolute path of the module's data folder (TPCloud sets it)")
 CODE = os.environ.get("TPCLOUD_CODE", os.path.dirname(os.path.abspath(__file__)))
 ARTIFACTS = os.path.join(CODE, "artifacts")
 STORAGE = os.environ.get("TPCLOUD_STORAGE_MEDIA", "")

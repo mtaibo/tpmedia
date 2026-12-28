@@ -6,7 +6,7 @@
   "version": "0.5.0",
   "icon": "film",
   "tint": "red",
-  "min_tpcloud": "0.16.0",
+  "min_tpcloud": "0.16.1",
   "artifacts": [
     { "name": "jellyfin", "arch": "arm64", "strip": 1, "url": "https://repo.jellyfin.org/files/server/linux/stable/v12.4/arm64/jellyfin_12.4-arm64.tar.gz", "sha256": "88c81e58fabba2c58762b3cb626e0648a4127695e95d34b66ef57d4e96671de4" },
     { "name": "jellyfin", "arch": "amd64", "strip": 1, "url": "https://repo.jellyfin.org/files/server/linux/stable/v12.4/amd64/jellyfin_12.4-amd64.tar.gz", "sha256": "e835e224571ac9186eed1d2239eeb0e972ab31eb61ade44594289afc94c15875" },

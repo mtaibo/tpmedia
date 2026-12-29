@@ -270,6 +270,7 @@ def main() -> None:
     qbittorrent()
     arr_app("radarr", "movies", "radarr", "movieCategory")
     quality.ensure(arr)
+    quality.ensure_formats(arr)
     arr_app("sonarr", "series", "tv-sonarr", "tvCategory")
     prowlarr()
     key = jellyfin()

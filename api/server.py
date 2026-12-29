@@ -44,9 +44,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import archive  # noqa: E402
 import discover  # noqa: E402
 import jellyfin  # noqa: E402
+import prepare  # noqa: E402
 import quality  # noqa: E402
-import remux  # noqa: E402
-import subtitles  # noqa: E402
 import uninstall  # noqa: E402
 from common import DATA, PREFIX, STORAGE, HTTPError, accounts, api_key, base, library, log, port, request, secrets  # noqa: E402
 
@@ -1249,8 +1248,8 @@ class Handler(BaseHTTPRequestHandler):
             log(fmt % args)
 
 
-def remuxed(kind: str, old: str, new: str) -> None:
-    """A Blu-ray stream became an MKV: Radarr or Sonarr and Jellyfin take the new file."""
+def prepared(kind: str, old: str, new: str) -> None:
+    """A video was made ready (prepare.py): Radarr or Sonarr and Jellyfin take the new file."""
     app, items, command, ident = (("radarr", "/movie", "RescanMovie", "movieId") if kind == "movies"
                                   else ("sonarr", "/series", "RescanSeries", "seriesId"))
     try:
@@ -1258,27 +1257,19 @@ def remuxed(kind: str, old: str, new: str) -> None:
             if new.startswith(item["path"].rstrip("/") + "/"):
                 arr(app, "POST", "/command", {"name": command, ident: item["id"]})
     except Exception as e:
-        log(f"remux: {app} didn't take {new}: {e}")
+        log(f"prepare: {app} didn't take {new}: {e}")
+    updates = ([{"Path": new, "UpdateType": "Modified"}] if old == new else
+               [{"Path": old, "UpdateType": "Deleted"}, {"Path": new, "UpdateType": "Created"}])
     try:
-        jellyfin.api_call("POST", "/Library/Media/Updated", {"Updates": [
-            {"Path": old, "UpdateType": "Deleted"}, {"Path": new, "UpdateType": "Created"}]})
+        jellyfin.api_call("POST", "/Library/Media/Updated", {"Updates": updates})
     except Exception as e:
-        log(f"remux: jellyfin didn't take {new}: {e}")
-
-
-def subtitled(video: str) -> None:
-    """A film or an episode got its .en.srt: Jellyfin looks at it again."""
-    try:
-        jellyfin.api_call("POST", "/Library/Media/Updated", {"Updates": [{"Path": video, "UpdateType": "Modified"}]})
-    except Exception as e:
-        log(f"subtitles: jellyfin didn't take {video}: {e}")
+        log(f"prepare: jellyfin didn't take {new}: {e}")
 
 
 if __name__ == "__main__":
     threading.Thread(target=_art_warmer_loop, daemon=True).start()
     jellyfin.sync_forever(accounts)
-    remux.forever(remuxed)
-    subtitles.forever(subtitled)
+    prepare.forever(prepared)
     archive.sync_forever(lambda: [(k, v["jf_id"]) for k, v in jellyfin.load().items()], jellyfin.api_call, _jf_art, _recently_deleted)
     log(f"media api on 127.0.0.1:{port('api')}")
     ThreadingHTTPServer(("127.0.0.1", port("api")), Handler).serve_forever()

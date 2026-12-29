@@ -77,3 +77,36 @@ def ensure(arr) -> None:
     )
     arr("radarr", "POST", "/qualityprofile", profile)
     log(f"radarr: films in 4K when there is one, up to {MAX_FILM_MB // 1024} GB")
+
+
+# A release with Dolby Vision and no HDR10 under it (most streaming 4K "DV" files) only shows right
+# on a Dolby Vision screen; anywhere else the server has to re-encode it. Taken only when there's
+# nothing else.
+DV_ONLY = "TPMedia: Dolby Vision without HDR10"
+DV_SCORE = -100
+
+
+def ensure_formats(arr) -> None:
+    """The custom format and its score in the 4K profile, made once (later changes in Radarr stay)."""
+    formats = arr("radarr", "GET", "/customformat")
+    found = next((f for f in formats if f["name"] == DV_ONLY), None)
+    if found:
+        return
+    found = arr("radarr", "POST", "/customformat", {
+        "name": DV_ONLY,
+        "includeCustomFormatWhenRenaming": False,
+        "specifications": [
+            {"name": "Dolby Vision", "implementation": "ReleaseTitleSpecification", "negate": False, "required": True,
+             "fields": [{"name": "value", "value": r"\b(DV|DoVi|Dolby[ ._-]?Vision)\b"}]},
+            {"name": "No HDR10", "implementation": "ReleaseTitleSpecification", "negate": True, "required": True,
+             "fields": [{"name": "value", "value": r"\bHDR(10)?(\+|P(lus)?)?\b|\bHybrid\b"}]},
+        ],
+    })
+    for profile in arr("radarr", "GET", "/qualityprofile"):
+        if profile["name"] != PROFILE_4K:
+            continue
+        items = [i for i in profile.get("formatItems", []) if i["format"] != found["id"]]
+        profile["formatItems"] = [*items, {"format": found["id"], "name": DV_ONLY, "score": DV_SCORE}]
+        profile["minFormatScore"] = min(profile.get("minFormatScore", 0), DV_SCORE)  # a last resort, not refused
+        arr("radarr", "PUT", f"/qualityprofile/{profile['id']}", profile)
+    log("radarr: Dolby Vision without HDR10 only when there's nothing else")

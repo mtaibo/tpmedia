@@ -70,6 +70,7 @@ TPCloud reads the manifest, downloads each app, runs it on `127.0.0.1` and puts 
     <a href="jellyfin.py">jellyfin.py</a> &nbsp;·&nbsp;
     <a href="api/">api</a> &nbsp;·&nbsp;
     <a href="discover.py">discover.py</a> &nbsp;·&nbsp;
+    <a href="prepare.py">prepare.py</a> &nbsp;·&nbsp;
     <a href="remux.py">remux.py</a> &nbsp;·&nbsp;
     <a href="subtitles.py">subtitles.py</a> &nbsp;·&nbsp;
     <a href="archive.py">archive.py</a> &nbsp;·&nbsp;
@@ -80,7 +81,7 @@ TPCloud reads the manifest, downloads each app, runs it on `127.0.0.1` and puts 
 
 ## How it was built
 
-Started on 22 December 2026 as the project that shaped TPCloud's external modules, alongside Claude. Most of the work since then has gone into playback: getting 4K HDR Blu-rays to reach browsers and TVs untouched from a Raspberry Pi 5. The archive and its ratings arrived in `v0.3.0`.
+Started on 22 December 2026 as the project that shaped TPCloud's external modules, alongside Claude. Most of the work since then has gone into playback: getting 4K HDR Blu-rays to reach browsers and TVs untouched from a Raspberry Pi 5. The archive and its ratings arrived in `v0.3.0`; in `v0.7.0` every download started being prepared once after import (English first, text subtitles, nothing else) so that playing is only sending the file.
 
 ## How to run
 

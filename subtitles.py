@@ -1,10 +1,10 @@
-"""English subtitles as text for every film and episode that only brings them as pictures.
+"""Subtitles that come as pictures, read into text.
 
 A Blu-ray's subtitles are images (PGS), and so are a DVD's (VobSub), which many 4K releases still
 carry as their only English ones. A player that can't draw them, which is most of them, has
 the server paint them into the video: a full 4K re-encode that a small server can't keep up with.
-This reads the images with Tesseract, once, and leaves an .en.srt beside the video: text any
-player shows on its own, with the video untouched."""
+This decodes the images and reads them with Tesseract, once, into SRT: text any player shows on
+its own. prepare.py puts it in the film."""
 
 from __future__ import annotations
 
@@ -14,20 +14,13 @@ import re
 import struct
 import subprocess
 import tempfile
-import threading
-import time
 
-from common import ARTIFACTS, DATA, STORAGE, library, log
-from remux import EVERY, SETTLED, probe, tool
+from common import ARTIFACTS
+from remux import tool
 
-TEXT = ("subrip", "ass", "ssa", "mov_text", "webvtt", "text")
-ENGLISH = ("eng", "en")
-PARTIAL = re.compile(r"forced|comment|sign|song", re.I)
-SDH = re.compile(r"sdh|\bcc\b|hearing", re.I)
 PICTURES = ("hdmv_pgs_subtitle", "dvd_subtitle")
 BATCH = 100  # images Tesseract reads per run
 MARGIN = 20  # white pixels around the text
-READER = 2  # 1: Blu-ray pictures only; 2: DVD ones too
 
 
 # ── The images ───────────────────────────────────────────────────────────────────────────
@@ -245,12 +238,16 @@ def dvd_cues(packets: list[tuple[float, float, bytes]], lumas: list[int]) -> lis
 
 # ── The text ─────────────────────────────────────────────────────────────────────────────
 
-def read_images(images: list[bytes]) -> list[str]:
+# Tesseract's models, as TPCloud saves them: under the artifact's name.
+MODELS = {"eng": ("tessdata", "tessdata"), "spa": ("tessdata-spa", "tessdata-spa")}
+
+
+def read_images(images: list[bytes], lang: str = "eng") -> list[str]:
     out = []
     env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
     with tempfile.TemporaryDirectory() as folder:
         # Tesseract wants the language in the file's name; TPCloud saves it under the artifact's.
-        os.symlink(os.path.join(ARTIFACTS, "tessdata", "tessdata"), os.path.join(folder, "eng.traineddata"))
+        os.symlink(os.path.join(ARTIFACTS, *MODELS[lang]), os.path.join(folder, f"{lang}.traineddata"))
         for first in range(0, len(images), BATCH):
             names = []
             for n, image in enumerate(images[first:first + BATCH]):
@@ -262,7 +259,7 @@ def read_images(images: list[bytes]) -> list[str]:
                 f.write("\n".join(names) + "\n")
             done = subprocess.run(
                 ["nice", "-n", "15", os.path.join(ARTIFACTS, "tesseract", "tesseract"), listing, "stdout",
-                 "--tessdata-dir", folder, "-l", "eng", "--psm", "6", "--dpi", "150", "-c", "page_separator=\f"],
+                 "--tessdata-dir", folder, "-l", lang, "--psm", "6", "--dpi", "150", "-c", "page_separator=\f"],
                 check=True, capture_output=True, env=env, timeout=1800)
             pages = done.stdout.decode(errors="replace").split("\f")  # between pages, not after the last
             if len(pages) != len(names):
@@ -298,47 +295,13 @@ def srt(timed: list[tuple[float, float, str]]) -> str:
     return "".join(f"{n}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n" for n, (a, b, text) in enumerate(merged, 1))
 
 
-# ── The library ──────────────────────────────────────────────────────────────────────────
-
-def _tags(s: dict) -> tuple[str, str]:
-    tags = {k.lower(): v for k, v in (s.get("tags") or {}).items()}
-    return tags.get("language", "").lower(), tags.get("title", "")
-
-
-def wanted(info: dict) -> list[tuple[int, bool, str]]:
-    """(stream, for the deaf, codec) of the English pictures; none when there's English text already."""
-    out = []
-    for s in info["streams"]:
-        lang, title = _tags(s)
-        flags = s.get("disposition") or {}
-        if s["codec_type"] != "subtitle" or lang not in ENGLISH or flags.get("forced") or PARTIAL.search(title):
-            continue
-        if s.get("codec_name") in TEXT:
-            return []
-        if s.get("codec_name") in PICTURES:
-            out.append((s["index"], bool(flags.get("hearing_impaired") or SDH.search(title)), s["codec_name"]))
-    return out
-
+# ── What prepare.py asks for ─────────────────────────────────────────────────────────────
 
 def complete(tracks: list[tuple[bool, list]]) -> list:
     """The cues of the best track: the plain one, unless it only has a few lines (signs, another
     language's dialogue), which discs don't always say."""
     most = max(len(found) for _, found in tracks)
     return min((t for t in tracks if len(t[1]) >= most / 2), key=lambda t: t[0])[1]
-
-
-def _beside(path: str) -> str:
-    return os.path.splitext(path)[0] + ".en.srt"
-
-
-def _has_english(path: str) -> bool:
-    stem = os.path.splitext(os.path.basename(path))[0] + "."
-    for name in os.listdir(os.path.dirname(path)):
-        if name.startswith(stem) and name.lower().endswith((".srt", ".ass", ".ssa", ".vtt")):
-            marks = name[len(stem):].lower().split(".")[:-1]
-            if any(m in (*ENGLISH, "english") for m in marks) and "forced" not in marks:
-                return True
-    return False
 
 
 def _hexdump(text: str) -> bytes:
@@ -369,111 +332,33 @@ def _dvd_track(small: str, n: int, folder: str) -> tuple[list, list[int]]:
     return packets, dvd_palette(_hexdump(extradata).decode("latin-1"))
 
 
-def make(path: str) -> str | None:
-    """The .en.srt made for a video, or None when it has no use for one."""
-    streams = wanted(probe(path))
-    if not streams:
-        return None
+def pictures(path: str, tracks: list[tuple[int, str]]) -> dict[int, list]:
+    """Stream → its cues, for picture subtitle tracks (stream, codec) of a video, in one read of it."""
+    out: dict[int, list] = {}
+    if not tracks:
+        return out
     with tempfile.TemporaryDirectory() as folder:
-        # One read of the whole film: Blu-ray tracks to .sup files, DVD ones into a small MKV.
-        pgs = [(i, sdh) for i, sdh, codec in streams if codec == "hdmv_pgs_subtitle"]
-        dvd = [(i, sdh) for i, sdh, codec in streams if codec == "dvd_subtitle"]
-        args = [a for i, _ in pgs for a in ("-map", f"0:{i}", "-c", "copy", os.path.join(folder, f"{i}.sup"))]
+        pgs = [i for i, codec in tracks if codec == "hdmv_pgs_subtitle"]
+        dvd = [i for i, codec in tracks if codec == "dvd_subtitle"]
+        args = [a for i in pgs for a in ("-map", f"0:{i}", "-c", "copy", os.path.join(folder, f"{i}.sup"))]
         small = os.path.join(folder, "dvd.mkv")
-        if dvd:
-            args += [a for i, _ in dvd for a in ("-map", f"0:{i}")] + ["-c", "copy", small]
+        if dvd:  # into a small MKV, read again packet by packet
+            args += [a for i in dvd for a in ("-map", f"0:{i}")] + ["-c", "copy", small]
         subprocess.run(["nice", "-n", "15", tool("ffmpeg"), "-v", "error", "-nostdin", "-i", f"file:{path}", *args],
                        check=True, capture_output=True, timeout=7200)
-        tracks = []
-        for i, sdh in pgs:
+        for i in pgs:
             with open(os.path.join(folder, f"{i}.sup"), "rb") as f:
-                tracks.append((sdh, cues(f.read())))
-        for n, (_, sdh) in enumerate(dvd):
-            tracks.append((sdh, dvd_cues(*_dvd_track(small, n, folder))))
-    found = complete(tracks)
-    texts = [tidy(t) for t in read_images([image for _, _, image in found])]
-    if not texts or sum(map(bool, texts)) < len(texts) * 0.8:
+                out[i] = cues(f.read())
+        for n, i in enumerate(dvd):
+            out[i] = dvd_cues(*_dvd_track(small, n, folder))
+    return out
+
+
+def to_text(found: list, lang: str) -> str:
+    """The SRT of a track's cues, read in its language; an error when too little could be read."""
+    if not found:
+        raise RuntimeError("the track is empty")
+    texts = [tidy(t) for t in read_images([image for _, _, image in found], lang)]
+    if sum(map(bool, texts)) < len(texts) * 0.8:
         raise RuntimeError(f"only {sum(map(bool, texts))} of {len(texts)} subtitles could be read")
-    target = _beside(path)
-    part = os.path.join(os.path.dirname(target), f".{os.path.basename(target)}.part")
-    with open(part, "w", encoding="utf-8") as f:
-        f.write(srt([(a, b, text) for (a, b, _), text in zip(found, texts)]))
-    os.chmod(part, os.stat(path).st_mode & 0o777)
-    os.replace(part, target)
-    return target
-
-
-def _ours_file() -> str:
-    return os.path.join(DATA, "subtitles.json")
-
-
-def _load() -> dict:
-    """Video → [size, mtime] when it was looked at, and whether its .en.srt is ours."""
-    try:
-        with open(_ours_file()) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
-
-
-def _save(seen: dict) -> None:
-    tmp = _ours_file() + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(seen, f, indent=2)
-    os.replace(tmp, _ours_file())
-
-
-def look(made, failed: dict) -> None:
-    """One pass over the library."""
-    seen, present = _load(), set()
-    before = json.dumps(seen)
-    for kind in ("movies", "series"):
-        for root, _, files in os.walk(library(kind)):
-            for name in sorted(files):
-                path = os.path.join(root, name)
-                if name.startswith(".") or not name.lower().endswith(".mkv"):
-                    continue
-                try:
-                    st = os.stat(path)
-                    present.add(path)
-                    if time.time() - max(st.st_mtime, st.st_ctime) < SETTLED:
-                        continue
-                    now = [st.st_size, int(st.st_mtime)]
-                    old = seen.get(path)
-                    # Looked at already, unless an older reader didn't know its kind of pictures.
-                    if failed.get(path) == now or old and old["file"] == now and (old["ours"] or old.get("reader", 1) >= READER):
-                        continue
-                    failed[path] = now
-                    if old and old["ours"] and os.path.exists(_beside(path)):
-                        os.remove(_beside(path))  # it was timed for the file this one replaced
-                    target = None
-                    if not _has_english(path):
-                        started = time.time()
-                        target = make(path)
-                        if target:
-                            log(f"subtitles: {target} ready in {time.time() - started:.0f} s")
-                    seen[path] = {"file": now, "ours": bool(target), "reader": READER}
-                    failed.pop(path, None)
-                    _save(seen)
-                    if target:
-                        made(path)
-                except Exception as e:
-                    log(f"subtitles: {path} stays without English text: {e}")
-    if STORAGE and os.path.isdir(library("movies")):
-        seen = {p: v for p, v in seen.items() if p in present}
-    if json.dumps(seen) != before:
-        _save(seen)
-
-
-def forever(made) -> None:
-    """Watches the library in the background; `made(video)` tells Jellyfin."""
-    def loop():
-        failed: dict = {}  # not tried again until the file changes or the module restarts
-        while True:
-            try:
-                look(made, failed)
-            except Exception as e:
-                log(f"subtitles: {e}")
-            time.sleep(EVERY)
-    if STORAGE:
-        threading.Thread(target=loop, daemon=True).start()
+    return srt([(a, b, text) for (a, b, _), text in zip(found, texts)])

@@ -361,7 +361,8 @@ def _save(state: dict) -> None:
 
 
 def pending(state: dict) -> list[tuple[str, str]]:
-    """(kind, path) of the videos not prepared yet, leaving alone what's still being copied."""
+    """(kind, path) of the videos not prepared yet, the last imported first (it's what will be
+    watched next), leaving alone what's still being copied."""
     out = []
     for kind in ("movies", "series"):
         for root, _, files in os.walk(library(kind)):
@@ -379,20 +380,30 @@ def pending(state: dict) -> list[tuple[str, str]]:
                 seen = state["files"].get(path)
                 if seen and seen["file"] == [st.st_size, int(st.st_mtime)] and seen.get("v", 0) >= VERSION:
                     continue
-                out.append((kind, path))
-    return sorted(out)
+                out.append((-max(st.st_mtime, st.st_ctime), kind, path))
+    return [(kind, path) for _, kind, path in sorted(out)]
+
+
+def _file(path: str) -> list | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return [st.st_size, int(st.st_mtime)]
 
 
 def look(prepared, failed: dict) -> None:
-    """One pass over the library, then over the downloads."""
+    """The library until nothing is left to prepare, then the downloads."""
     state = _load()
-    for kind, path in pending(state):
+    while True:
+        # Looked at again after each file: one imported meanwhile goes ahead of the older ones.
+        todo = [(k, p) for k, p in pending(state) if failed.get(p) != _file(p)]
+        if not todo:
+            break
+        kind, path = todo[0]
+        failed[path] = _file(path)  # first: whatever goes wrong, it isn't tried again in a loop
         try:
             st = os.stat(path)
-            now = [st.st_size, int(st.st_mtime)]
-            if failed.get(path) == now:
-                continue
-            failed[path] = now
             started = time.time()
             target, rewritten = prepare(path)
             failed.pop(path, None)

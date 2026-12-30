@@ -5,9 +5,11 @@ then becomes the app. Run by TPCloud's supervisor as the module's user:
     python3 run.py jellyfin|sonarr|radarr|prowlarr|qbittorrent
 """
 
+import base64
 import configparser
 import ctypes.util
 import glob
+import hashlib
 import os
 import shutil
 import sys
@@ -114,6 +116,15 @@ def arr(name: str, binary: str) -> None:
     os.execve(args[0], args, env)
 
 
+def unused_password() -> str:
+    """A password nobody knows, in qBittorrent's format (PBKDF2-SHA512): the gateway gets in from
+    127.0.0.1 without one, but with none set qBittorrent makes a temporary one on every start and
+    writes it to its log, which the `tpcloud` group reads."""
+    salt = os.urandom(16)
+    key = hashlib.pbkdf2_hmac("sha512", os.urandom(32), salt, 100_000)
+    return f"@ByteArray({base64.b64encode(salt).decode()}:{base64.b64encode(key).decode()})"
+
+
 def qbittorrent() -> None:
     profile = os.path.join(DATA, "qbittorrent")
     path = os.path.join(profile, "qBittorrent", "config", "qBittorrent.conf")
@@ -132,6 +143,8 @@ def qbittorrent() -> None:
             conf.add_section(section)
         for k, v in values.items():
             conf.set(section, k, v)
+    if not conf.get("Preferences", "WebUI\\Password_PBKDF2", fallback=""):
+        conf.set("Preferences", "WebUI\\Password_PBKDF2", f'"{unused_password()}"')
     with open(path, "w") as f:
         conf.write(f, space_around_delimiters=False)
     args = [

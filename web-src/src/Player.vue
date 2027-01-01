@@ -770,8 +770,8 @@ onBeforeUnmount(() => {
           <Icon name="xmark" :size="20" :weight="2.3" />
         </button>
         <div class="hud-title">
-          <span class="headline">{{ titleText }}</span>
-          <span v-if="subtitleText" class="footnote">{{ subtitleText }}</span>
+          <span class="what">{{ titleText }}</span>
+          <span v-if="subtitleText" class="sub">{{ subtitleText }}</span>
         </div>
         <span v-if="streamMode" class="mode-pill caption">{{ streamMode }}</span>
       </header>
@@ -789,7 +789,7 @@ onBeforeUnmount(() => {
         <div class="bar-row">
           <div class="bar-left">
             <button type="button" class="ctrl-btn" :aria-label="playing ? t('Pause', 'Pausa') : t('Play', 'Reproducir')" @click="togglePlay">
-              <MediaIcon :name="playing ? 'pause' : 'play'" :size="22" />
+              <MediaIcon :name="playing ? 'pause' : 'play'" :size="28" />
             </button>
             <button type="button" class="ctrl-btn" :title="t('Back 10 s', 'Retroceder 10 s')" @click="seekBy(-10)">
               <MediaIcon name="rewind10" :size="20" />
@@ -805,13 +805,13 @@ onBeforeUnmount(() => {
               <input class="vol-slider" type="range" min="0" max="1" step="0.05" :value="muted ? 0 : volume" @input="onVolume" />
             </div>
 
-            <span class="time-label footnote">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
+            <span class="time-label">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
           </div>
 
           <div class="bar-right">
             <button v-if="nextEpisode" type="button" class="ctrl-btn labelled" @click="playNext">
               <MediaIcon name="next" :size="18" />
-              <span class="caption">{{ t('Next', 'Siguiente') }}</span>
+              <span>{{ t('Next', 'Siguiente') }}</span>
             </button>
 
             <div v-if="audioTracks.length > 1" class="menu-anchor">
@@ -897,8 +897,10 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 400;
+  --accent: #6ea8ff;
   background: #000;
   color: #fff;
+  color-scheme: dark;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -982,8 +984,8 @@ onBeforeUnmount(() => {
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent);
 }
 .hud-circle {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -1002,8 +1004,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
 }
-.hud-title .headline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-title .footnote { color: rgba(255, 255, 255, 0.72); }
+.hud-title .what { font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-title .sub { margin-top: 2px; font-size: 15px; color: rgba(255, 255, 255, 0.72); }
 .mode-pill {
   padding: 4px 10px;
   border-radius: 999px;
@@ -1027,12 +1029,12 @@ onBeforeUnmount(() => {
 }
 .scrub-track {
   position: relative;
-  height: 5px;
+  height: 6px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.25);
   transition: height 0.15s;
 }
-.scrubber:hover .scrub-track { height: 7px; }
+.scrubber:hover .scrub-track { height: 9px; }
 .scrub-buf {
   position: absolute;
   inset: 0 auto 0 0;
@@ -1043,13 +1045,13 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 3px;
-  background: var(--accent);
+  background: #fff;
 }
 .scrub-knob {
   position: absolute;
   top: 50%;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #fff;
   transform: translate(-50%, -50%) scale(0);
@@ -1072,8 +1074,8 @@ onBeforeUnmount(() => {
 }
 
 .ctrl-btn {
-  height: 38px;
-  min-width: 38px;
+  height: 46px;
+  min-width: 46px;
   padding: 0 8px;
   display: inline-flex;
   align-items: center;
@@ -1104,12 +1106,13 @@ onBeforeUnmount(() => {
 .popover {
   position: absolute;
   right: 0;
-  bottom: 48px;
-  min-width: 210px;
-  max-height: 280px;
+  bottom: 58px;
+  min-width: 240px;
+  max-width: calc(100vw - 28px);
+  max-height: min(360px, 60vh);
   overflow-y: auto;
-  padding: 6px;
-  border-radius: 16px;
+  padding: 8px;
+  border-radius: 22px;
   background: rgba(34, 34, 38, 0.92);
   -webkit-backdrop-filter: blur(26px) saturate(180%);
   backdrop-filter: blur(26px) saturate(180%);
@@ -1117,8 +1120,8 @@ onBeforeUnmount(() => {
 }
 .pop-head {
   padding: 6px 10px 4px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   color: rgba(255, 255, 255, 0.55);
 }
 .pop-item {
@@ -1127,17 +1130,21 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 9px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 14px;
   color: #fff;
-  font-size: 14px;
+  font-size: 16px;
   text-align: left;
 }
 .pop-item:hover { background: rgba(255, 255, 255, 0.12); }
 .pop-item.on { color: var(--accent); font-weight: 600; }
 
 @media (max-width: 767px) {
+  .hud-title .what { font-size: 19px; }
+  .mode-pill { display: none; }
+  .bar-row { flex-wrap: wrap; justify-content: center; }
+  .bar-right { flex-wrap: wrap; justify-content: center; }
   .vol-wrap { display: none; }
   .hud-top { padding: calc(12px + env(safe-area-inset-top)) 14px 24px; }
   .hud-bottom { padding: 28px 14px calc(14px + env(safe-area-inset-bottom)); }

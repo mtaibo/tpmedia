@@ -127,7 +127,7 @@ const stateLabel = computed(() => ({
             <template v-if="item.rating"> · ★ {{ item.rating }}</template>
           </p>
           <div v-if="item.genres?.length" class="genre-row">
-            <span v-for="g in item.genres" :key="g" class="g-pill caption">{{ g }}</span>
+            <span v-for="g in item.genres" :key="g" class="g-pill">{{ g }}</span>
           </div>
           <div class="cta-row">
             <button
@@ -145,7 +145,7 @@ const stateLabel = computed(() => ({
               :disabled="asking"
               @click="ask"
             >
-              <Spinner v-if="asking" :size="16" style="color: #fff" />
+              <Spinner v-if="asking" :size="16" style="color: inherit" />
               <Icon v-else name="download" :size="16" />
               {{ t('Request', 'Pedir') }}
             </button>
@@ -167,13 +167,13 @@ const stateLabel = computed(() => ({
         @rated="r => { item.my_rating = r.my_rating; emit('archived') }"
       />
 
-      <p v-if="item.overview" class="callout overview">{{ item.overview }}</p>
+      <p v-if="item.overview" class="overview">{{ item.overview }}</p>
 
       <!-- Availability block: Prowlarr indexers + Streaming platforms -->
       <div class="avail-card">
         <div class="avail-row">
           <div class="avail-left">
-            <span class="avail-label footnote secondary">{{ t('Your indexers (Prowlarr)', 'Tus indexadores (Prowlarr)') }}</span>
+            <span class="avail-label footnote secondary">{{ t('To download', 'Para descargarla') }}</span>
             <div v-if="checking && !indexer" class="avail-val footnote secondary">
               <Spinner :size="13" /> {{ t('Checking availability…', 'Comprobando disponibilidad…') }}
             </div>
@@ -183,14 +183,14 @@ const stateLabel = computed(() => ({
             <div v-else-if="indexer?.available" class="avail-val ok">
               <Icon name="check-circle" :size="16" />
               <span>
-                {{ t('Available to download', 'Disponible en tus indexadores') }}
+                {{ t('Found', 'Encontrada') }}
                 <template v-if="indexer.best_quality"> · {{ indexer.best_quality }}</template>
-                <template v-if="indexer.max_seeders"> · {{ indexer.max_seeders }} seeds</template>
+                <template v-if="indexer.max_seeders"> · {{ t(`${indexer.max_seeders} sharing it`, `${indexer.max_seeders} la comparten`) }}</template>
                 <template v-if="indexer.count"> ({{ indexer.count }})</template>
               </span>
             </div>
             <div v-else-if="indexer?.checked" class="avail-val footnote secondary">
-              {{ t('No releases found right now in your indexers', 'Sin resultados ahora mismo en tus indexadores') }}
+              {{ t('Nobody is sharing it right now', 'Ahora mismo no la comparte nadie') }}
             </div>
             <div v-else class="avail-val footnote secondary">
               {{ t('Couldn’t check indexers right now', 'No se pudieron consultar los indexadores') }}
@@ -212,7 +212,7 @@ const stateLabel = computed(() => ({
 
         <div class="avail-row col">
           <span class="avail-label footnote secondary">
-            {{ t(`Streaming platforms (${providers?.region || 'ES'})`, `Plataformas en streaming (${providers?.region || 'ES'})`) }}
+            {{ t(`On the platforms (${providers?.region || 'ES'})`, `En las plataformas (${providers?.region || 'ES'})`) }}
           </span>
           <div v-if="checking && !providers" class="avail-val footnote secondary">
             <Spinner :size="13" /> {{ t('Loading platforms…', 'Consultando plataformas…') }}
@@ -248,11 +248,11 @@ const stateLabel = computed(() => ({
 .wrap { display: flex; flex-direction: column; gap: 16px; }
 .top { display: flex; gap: 16px; align-items: flex-start; }
 .poster {
-  width: 118px;
+  width: 138px;
   flex-shrink: 0;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--fill-3);
 }
 .poster.empty-art { display: grid; place-items: center; }
@@ -260,21 +260,22 @@ const stateLabel = computed(() => ({
 .facts { line-height: 1.35; }
 .genre-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .g-pill {
-  padding: 2px 9px;
+  padding: 3px 11px;
+  font-size: 14px;
   border-radius: 999px;
   background: var(--fill-3);
   color: var(--label-2);
   font-weight: 500;
 }
 .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
-.overview { color: var(--label); line-height: 1.42; }
+.overview { color: var(--label); line-height: 1.5; }
 
-.mine { padding: 12px 16px; border-radius: 18px; background: var(--cell); }
+.mine { padding: 16px 18px; border-radius: 20px; background: var(--fill-4); }
 
 .avail-card {
-  border-radius: 18px;
-  background: var(--cell);
-  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--fill-4);
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -283,14 +284,14 @@ const stateLabel = computed(() => ({
 .avail-row.col { flex-direction: column; gap: 7px; }
 .avail-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .avail-label { font-weight: 600; }
-.avail-val { display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1.35; }
+.avail-val { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 1.35; }
 .avail-val.ok { color: var(--green); font-weight: 600; }
 .avail-val.warn { color: var(--orange); }
-.avail-sep { height: 0.5px; background: var(--separator); }
+.avail-sep { height: 1px; background: var(--separator); }
 
 .recheck-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -314,8 +315,5 @@ const stateLabel = computed(() => ({
 .prov-pill img { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; }
 .inline-link { color: var(--accent); font-weight: 600; margin-left: 4px; }
 
-@media (max-width: 480px) {
-  .top { flex-direction: column; }
-  .poster { width: 108px; }
-}
+@media (max-width: 480px) { .poster { width: 112px; } }
 </style>

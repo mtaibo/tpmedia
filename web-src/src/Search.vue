@@ -49,46 +49,43 @@ const label = r => ({
 </script>
 
 <template>
-  <header class="view-head">
-    <h1 class="large-title">{{ t('Search', 'Buscar') }}</h1>
-  </header>
 
   <div class="search-row">
     <div class="search-bar">
-      <Icon name="magnifyingglass" :size="18" class="glass-icon" />
+      <Icon name="magnifyingglass" :size="23" />
       <input
         ref="field"
         v-model="q"
         type="search"
-        :placeholder="t('Films and series to watch or request', 'Películas y series para ver o pedir')"
+        :placeholder="t('What do you feel like watching?', '¿Qué te apetece ver?')"
         autocomplete="off"
         enterkeyhint="search"
         @keydown.enter="run"
       />
-      <Spinner v-if="searching" :size="16" />
+      <Spinner v-if="searching" :size="20" />
       <button v-else-if="q" type="button" class="clear-btn" :aria-label="t('Clear', 'Limpiar')" @click="q = ''">
-        <Icon name="xmark" :size="13" :weight="2.6" />
+        <Icon name="xmark" :size="18" :weight="2.1" />
       </button>
     </div>
 
-    <div v-if="results.length" class="filter-pills">
+    <div v-if="results.length" class="picks">
       <button type="button" :class="{ on: kindFilter === 'all' }" @click="kindFilter = 'all'">{{ t('All', 'Todo') }}</button>
       <button type="button" :class="{ on: kindFilter === 'movie' }" @click="kindFilter = 'movie'">{{ t('Films', 'Películas') }}</button>
       <button type="button" :class="{ on: kindFilter === 'series' }" @click="kindFilter = 'series'">{{ t('Series', 'Series') }}</button>
     </div>
   </div>
 
-  <p v-if="status && status.admin && status.indexers === 0" class="footnote warning">
-    <Icon name="warning" :size="15" />
+  <p v-if="status && status.admin && status.indexers === 0" class="warning">
+    <Icon name="warning" :size="19" />
     <span>{{ t('No indexers configured yet: requested titles won’t download until you add one in Settings → Advanced.', 'Aún no hay indexadores configurados: lo que pidas no se descargará hasta añadir alguno en Ajustes → Avanzado.') }}</span>
     <button type="button" class="link-btn" @click="emit('open-settings')">{{ t('Go to Settings', 'Ir a Ajustes') }}</button>
   </p>
 
-  <div v-if="shown.length" class="grid">
+  <div v-if="shown.length" class="posters">
     <div
       v-for="r in shown"
       :key="r.kind + r.id"
-      class="result"
+      class="disc-card"
       role="button"
       tabindex="0"
       @click="picked = r"
@@ -96,14 +93,11 @@ const label = r => ({
     >
       <div class="art">
         <img v-if="r.poster" :src="r.poster" :alt="r.title" loading="lazy" decoding="async" />
-        <Icon v-else name="film" :size="32" class="none" />
-        <span v-if="r.rating" class="rating-pill caption">★ {{ r.rating }}</span>
-        <span v-if="r.state" class="tag caption" :class="r.state">{{ label(r) }}</span>
+        <Icon v-else name="film" :size="32" />
+        <span v-if="r.state" class="on-art state" :class="r.state">{{ label(r) }}</span>
       </div>
-      <span class="subheadline name">{{ r.title }}</span>
-      <span class="footnote secondary">
-        <template v-if="r.year">{{ r.year }} · </template>{{ r.kind === 'movie' ? t('Film', 'Película') : t('Series', 'Serie') }}
-      </span>
+      <span class="poster-name">{{ r.title }}</span>
+      <span class="poster-sub">{{ [r.year, r.kind === 'movie' ? t('Film', 'Película') : t('Series', 'Serie'), r.rating && `★ ${r.rating}`].filter(Boolean).join(' · ') }}</span>
     </div>
   </div>
 
@@ -115,7 +109,7 @@ const label = r => ({
   <div v-else-if="!q.trim()" class="empty">
     <Icon name="magnifyingglass" :size="42" class="empty-icon" />
     <h3>{{ t('Find something to watch', 'Busca algo para ver') }}</h3>
-    <p>{{ t('Search any film or series, see if it’s on your indexers or streaming platforms, and request it in one tap.', 'Busca cualquier película o serie, comprueba si está en tus indexadores o plataformas y pídela en un clic.') }}</p>
+    <p>{{ t('Any film or series: if it isn’t here yet, you ask for it and it comes by itself.', 'Cualquier película o serie: si aún no está aquí, la pides y llega sola.') }}</p>
   </div>
 
   <DiscoverSheet
@@ -130,125 +124,21 @@ const label = r => ({
 </template>
 
 <style scoped>
-.view-head { margin-bottom: 18px; }
-.search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.search-bar {
-  flex: 1;
-  min-width: 240px;
-  max-width: 560px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: var(--fill-3);
-  color: var(--label-2);
-}
-.search-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: var(--label); }
+.search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 26px; }
+.search-bar { flex: 1 1 320px; display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 14px 0 24px; border-radius: 999px; background: var(--fill-3); color: var(--label-2); }
+.search-bar .icon { flex-shrink: 0; }
+.search-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 21px !important; letter-spacing: -0.012em; color: var(--label); }
 .search-bar input::placeholder { color: var(--label-3); }
 .search-bar input::-webkit-search-cancel-button { display: none; }
-.clear-btn {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--label-2);
-}
-
-.filter-pills {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--fill-3);
-}
-.filter-pills button {
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--label-2);
-}
-.filter-pills button.on {
-  background: var(--cell);
-  color: var(--label);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-@media (prefers-color-scheme: dark) {
-  .filter-pills button.on { background: #636366; color: #fff; }
-}
-
-.warning {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: -4px 2px 18px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--orange) 14%, var(--cell));
-  color: var(--orange);
-}
-.link-btn { color: var(--accent); font-weight: 600; }
-
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 22px 16px; }
-.result { display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-width: 0; }
-.art {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 2 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--fill-3);
-  margin-bottom: 4px;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.08);
-  transition: transform 0.22s var(--ease);
-}
-.result:hover .art { transform: translateY(-2px); }
-.result:active .art { transform: scale(0.97); }
-.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.none { color: var(--label-3); }
-.rating-pill {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(16, 16, 20, 0.72);
-  color: #ffd60a;
-  font-weight: 700;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-.tag {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  color: #fff;
-  font-weight: 600;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  background: rgba(0, 0, 0, 0.62);
-}
-.tag.available { background: color-mix(in srgb, var(--green) 88%, transparent); }
-.tag.downloading { background: color-mix(in srgb, var(--blue) 88%, transparent); }
-.name { color: var(--label); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-@media (max-width: 767px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 18px 12px; }
-}
+.search-bar .spinner { margin-right: 10px; }
+.clear-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.clear-btn:hover { background: var(--fill-3); color: var(--label); }
+.warning { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 24px; padding: 14px 18px; border-radius: 18px; font-size: 15px; background: color-mix(in srgb, var(--orange) 12%, transparent); }
+.warning > span { flex: 1; min-width: 220px; }
+.warning .icon { color: var(--orange); }
+.link-btn { font-weight: 600; color: var(--accent); }
+.state { left: 8px; bottom: 8px; }
+.state.available { background: #2c7d42; }
+.state.downloading { background: #2457d6; }
+@media (max-width: 767px) { .search-row { margin-bottom: 20px; } .search-bar { height: 56px; padding-left: 20px; } .search-bar input { font-size: 18px !important; } }
 </style>

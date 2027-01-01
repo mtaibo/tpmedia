@@ -4,8 +4,8 @@ import AlertHost from '@ui/AlertHost.vue'
 import AppSidebar from '@ui/AppSidebar.vue'
 import Icon from '@ui/Icon.vue'
 import Spinner from '@ui/Spinner.vue'
-import TabBar from '@ui/TabBar.vue'
-import { api, signOut } from '@ui/api.js'
+import ModuleBar from '@ui/ModuleBar.vue'
+import { api } from '@ui/api.js'
 import { syncLang, t } from '@ui/i18n.js'
 import MediaIcon from './MediaIcon.vue'
 import Archive from './Archive.vue'
@@ -47,16 +47,6 @@ const discoverSections = computed(() => [
   { id: 'search', label: t('Search', 'Buscar'), icon: 'magnifyingglass', kind: 'ui' },
   { id: 'downloads', label: t('Downloads', 'Descargas'), icon: 'download', kind: 'ui', badge: status.value?.downloads_count || 0 },
 ])
-
-const mobileTabs = computed(() => [
-  { id: 'home', label: t('Home', 'Inicio'), icon: 'house' },
-  { id: 'discover', label: t('Explore', 'Explorar'), icon: 'flame' },
-  { id: 'search', label: t('Search', 'Buscar'), icon: 'magnifyingglass' },
-  { id: 'downloads', label: t('Downloads', 'Descargas'), icon: 'download', dot: (status.value?.downloads_count || 0) > 0 },
-  { id: 'settings', label: t('Settings', 'Ajustes'), icon: 'gear' },
-])
-
-const mobileActive = computed(() => (['movies', 'series', 'archive'].includes(tab.value) ? 'home' : tab.value))
 
 const usedPct = computed(() => {
   const d = status.value?.disk
@@ -127,14 +117,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="ready" class="shell">
-    <AppSidebar
-      title="TPMedia"
-      brand-icon="film"
-      brand-gradient="linear-gradient(180deg, #ff6961, #ff3b30)"
-      :user="user"
-      :on-sign-out="signOut"
-    >
+  <ModuleBar :user="user" active="/media/" wide />
+  <div v-if="ready" class="panels">
+    <AppSidebar>
       <div class="sb-group"><span>{{ t('Library', 'Biblioteca') }}</span></div>
       <button
         v-for="s in librarySections"
@@ -164,7 +149,7 @@ onMounted(async () => {
         <span v-if="s.badge" class="sb-badge">{{ s.badge }}</span>
       </button>
 
-      <div class="sb-group"><span>{{ t('Settings', 'Ajustes') }}</span></div>
+      <div class="sb-group"><span>{{ t('More', 'Más') }}</span></div>
       <button
         type="button"
         class="sb-item"
@@ -172,7 +157,7 @@ onMounted(async () => {
         @click="go('settings')"
       >
         <Icon name="gear" :size="18" :weight="1.9" class="sb-icon" />
-        <span class="sb-label">{{ t('Devices & settings', 'Dispositivos y ajustes') }}</span>
+        <span class="sb-label">{{ t('TVs & settings', 'Teles y ajustes') }}</span>
       </button>
 
       <template #footer>
@@ -183,8 +168,8 @@ onMounted(async () => {
       </template>
     </AppSidebar>
 
-    <main class="media-main">
-      <div class="media-content">
+    <main>
+      <div class="pane media-main"><div class="media-content">
         <Home
           v-if="tab === 'home'"
           :refresh="refreshKey"
@@ -235,10 +220,8 @@ onMounted(async () => {
           :status="status"
           @updated="refreshStatus"
         />
-      </div>
+      </div></div>
     </main>
-
-    <TabBar :items="mobileTabs" :active="mobileActive" @select="go" />
   </div>
   <div v-else class="splash"><Spinner :size="26" /></div>
 
@@ -269,40 +252,9 @@ onMounted(async () => {
   <AlertHost />
 </template>
 
-<style>
-:root { --accent: var(--red); }
-html, body, #app { height: 100%; }
-html, body { overflow: hidden; overscroll-behavior: none; background: var(--bg); }
-</style>
-
 <style scoped>
-.shell {
-  display: flex;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--bg);
-}
-.media-main {
-  flex: 1;
-  min-width: 0;
-  height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: none;
-}
-.media-content {
-  width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: calc(28px + env(safe-area-inset-top)) 28px calc(48px + env(safe-area-inset-bottom));
-}
-.splash {
-  height: 100dvh;
-  display: grid;
-  place-items: center;
-}
-@media (max-width: 767px) {
-  .media-content {
-    padding: calc(18px + env(safe-area-inset-top)) var(--gutter) calc(110px + env(safe-area-inset-bottom));
-  }
-}
+.media-main { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: none; }
+.media-content { --side: 32px; max-width: 1560px; margin: 0 auto; padding: 30px var(--side) 40px; }
+.splash { height: 100dvh; display: grid; place-items: center; }
+@media (max-width: 767px) { .media-content { --side: 16px; padding-top: 8px; padding-bottom: calc(16px + var(--under-nav)); } }
 </style>

@@ -109,13 +109,13 @@ function rated(rec) {
         <span v-if="detail.state === 'downloading'" class="badge blue">{{ t('Downloading', 'Descargando') }}</span>
         <span v-else-if="detail.state === 'requested'" class="badge blue">{{ t('Requested', 'Pedida') }}</span>
         <button v-else type="button" class="btn btn-prominent medium" :disabled="asking" @click="download">
-          <Spinner v-if="asking" :size="16" style="color: #fff" /><Icon v-else name="download" :size="17" />
+          <Spinner v-if="asking" :size="16" style="color: inherit" /><Icon v-else name="download" :size="17" />
           {{ t('Download again', 'Volver a descargar') }}
         </button>
         <button type="button" class="btn btn-plain medium forget" @click="forget">{{ t('Remove from archive', 'Quitar del archivo') }}</button>
       </div>
 
-      <p v-if="detail.overview" class="callout overview">{{ detail.overview }}</p>
+      <p v-if="detail.overview" class="overview">{{ detail.overview }}</p>
       <p v-if="detail.genres?.length" class="footnote secondary">{{ detail.genres.join(' · ') }}</p>
     </div>
   </Sheet>
@@ -124,12 +124,12 @@ function rated(rec) {
 <style scoped>
 .wrap { display: flex; flex-direction: column; gap: 16px; }
 .top { display: flex; gap: 16px; align-items: flex-start; }
-.poster { width: 118px; flex-shrink: 0; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; background: var(--fill-3); }
+.poster { width: 138px; flex-shrink: 0; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 14px; background: var(--fill-3); }
 .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .mine { margin-top: 8px; }
-.facts { list-style: none; margin: 0; padding: 12px 16px; border-radius: 18px; background: var(--cell); display: flex; flex-direction: column; gap: 10px; }
+.facts { list-style: none; margin: 0; padding: 16px 18px; border-radius: 20px; background: var(--fill-4); display: flex; flex-direction: column; gap: 10px; }
 .facts li { display: flex; align-items: center; gap: 10px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .forget { color: var(--red); }
-.overview { line-height: 1.42; }
+.overview { line-height: 1.5; }
 </style>

@@ -1,7 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '@ui/Icon.vue'
-import ListSection from '@ui/ListSection.vue'
 import { t } from '@ui/i18n.js'
 import { bytes, get } from './media.js'
 
@@ -21,6 +20,16 @@ async function load() {
 onMounted(() => { load(); timer = setInterval(load, 5000) })
 onBeforeUnmount(() => clearInterval(timer))
 
+// Sonarr and Radarr say «hh:mm:ss», with the days in front when there are any («1.04:20:00»).
+function left(eta) {
+  const m = /^(?:(\d+)\.)?(\d+):(\d+):\d+$/.exec(eta)
+  if (!m) return eta
+  const [days, hours, mins] = m.slice(1).map(n => Number(n || 0))
+  if (days) return t(`${days} d ${hours} h left`, `quedan ${days} d y ${hours} h`)
+  if (hours) return t(`${hours} h ${mins} min left`, `quedan ${hours} h y ${mins} min`)
+  return mins ? t(`${mins} min left`, `quedan ${mins} min`) : t('almost there', 'ya casi está')
+}
+
 const state = d => ({
   downloading: t('Downloading', 'Descargando'),
   importPending: t('Moving to the library', 'Pasándola a la biblioteca'),
@@ -33,40 +42,37 @@ const state = d => ({
 </script>
 
 <template>
-  <header class="view-head">
-    <h1 class="large-title">{{ t('Downloads', 'Descargas') }}</h1>
-  </header>
+  <header class="view-head"><h1>{{ t('Downloads', 'Descargas') }}</h1></header>
 
   <div v-if="list && !list.length" class="empty">
     <Icon name="download" :size="42" class="empty-icon" />
-    <h3>{{ t('Nothing downloading', 'Nada descargándose') }}</h3>
-    <p>{{ t('Titles you request appear here while they arrive.', 'Lo que pidas aparece aquí mientras llega.') }}</p>
+    <h3>{{ t('Nothing downloading', 'No se está descargando nada') }}</h3>
+    <p>{{ t('What you ask for shows here while it arrives.', 'Lo que pidas aparece aquí mientras llega.') }}</p>
   </div>
 
-  <ListSection v-else-if="list" class="column">
-    <div v-for="(d, i) in list" :key="i" class="row no-icon dl">
-      <div class="dl-text">
-        <span class="headline">{{ d.title }}</span>
-        <span class="footnote secondary">
-          <template v-if="d.kind === 'series' && d.detail">{{ d.detail }} · </template>{{ state(d) }}
-        </span>
-        <span class="track"><span :style="{ width: `${d.progress}%` }" /></span>
-        <span class="caption secondary">
-          {{ d.progress }} % · {{ bytes(d.size) }}<template v-if="d.eta"> · {{ t('left', 'quedan') }} {{ d.eta }}</template>
-        </span>
-        <span v-if="d.problem" class="caption problem">{{ d.problem }}</span>
+  <div v-else-if="list" class="list">
+    <article v-for="(d, i) in list" :key="i">
+      <div class="what">
+        <h2>{{ d.title }}</h2>
+        <p class="secondary"><template v-if="d.kind === 'series' && d.detail">{{ d.detail }} · </template>{{ state(d) }}</p>
+        <p v-if="d.problem" class="problem">{{ d.problem }}</p>
       </div>
-    </div>
-  </ListSection>
+      <strong>{{ Math.round(d.progress) }}<small> %</small></strong>
+      <i class="track"><i :style="{ width: `${d.progress}%` }" /></i>
+      <p class="secondary foot">{{ bytes(d.size) }}<template v-if="d.eta"> · {{ left(d.eta) }}</template></p>
+    </article>
+  </div>
 </template>
 
 <style scoped>
-.view-head { margin-bottom: 22px; }
-.column { max-width: 720px; }
-.dl { padding-top: 12px; padding-bottom: 12px; }
-.dl-text { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
-.dl-text .headline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track { display: block; height: 6px; margin: 6px 0 2px; border-radius: 3px; background: var(--fill-3); overflow: hidden; }
-.track span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s; }
-.problem { color: var(--orange); }
+.list { display: grid; gap: 12px; max-width: 900px; }
+article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; align-items: start; padding: 20px 24px; border-radius: 22px; background: var(--fill-4); }
+h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; overflow-wrap: anywhere; }
+.what p { margin-top: 3px; font-size: 15px; }
+strong { font-size: 34px; line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
+strong small { font-size: 18px; letter-spacing: 0; color: var(--label-3); }
+.track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--fill-3); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+.foot { grid-column: 1 / -1; margin-top: -6px; font-size: 15px; }
+.what .problem { color: var(--orange); }
 </style>

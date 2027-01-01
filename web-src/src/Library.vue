@@ -53,19 +53,12 @@ const title = computed(() => (props.kind === 'movie' ? t('Films', 'Películas') 
 </script>
 
 <template>
-  <header class="lib-head">
-    <div class="title-row">
-      <h1 class="large-title">{{ title }}</h1>
-      <span v-if="items?.length" class="count subheadline secondary">{{ items.length }}</span>
-    </div>
-
+  <header class="view-head">
+    <h1>{{ title }} <small v-if="items?.length">{{ items.length }}</small></h1>
     <div v-if="items?.length" class="controls">
-      <div class="filter-box">
-        <Icon name="magnifyingglass" :size="15" class="secondary" />
-        <input v-model="query" type="search" :placeholder="t('Filter', 'Filtrar')" autocomplete="off" />
-      </div>
-      <div class="sort-pills">
-        <button type="button" :class="{ on: sort === 'recent' }" @click="sort = 'recent'">{{ t('Recent', 'Recientes') }}</button>
+      <label class="filter"><Icon name="magnifyingglass" :size="18" /><input v-model="query" type="search" :placeholder="t('Find one', 'Encontrar una')" :aria-label="t('Find one', 'Encontrar una')" autocomplete="off" /></label>
+      <div class="picks">
+        <button type="button" :class="{ on: sort === 'recent' }" @click="sort = 'recent'">{{ t('Newest', 'Recientes') }}</button>
         <button type="button" :class="{ on: sort === 'title' }" @click="sort = 'title'">A–Z</button>
         <button type="button" :class="{ on: sort === 'year' }" @click="sort = 'year'">{{ t('Year', 'Año') }}</button>
       </div>
@@ -90,7 +83,7 @@ const title = computed(() => (props.kind === 'movie' ? t('Films', 'Películas') 
     <h3>{{ t('No matches', 'Sin coincidencias') }}</h3>
   </div>
 
-  <div v-else-if="items" class="grid">
+  <div v-else-if="items" class="posters">
     <PosterCard
       v-for="item in filtered"
       :key="item.id"
@@ -102,71 +95,10 @@ const title = computed(() => (props.kind === 'movie' ? t('Films', 'Películas') 
 </template>
 
 <style scoped>
-.lib-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 24px;
-}
-.title-row { display: flex; align-items: baseline; gap: 10px; }
-.count { font-weight: 500; font-variant-numeric: tabular-nums; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.filter-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 11px;
-  width: 200px;
-  border-radius: 10px;
-  background: var(--fill-3);
-}
-.filter-box input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  font-size: 14px;
-  color: var(--label);
-}
-.filter-box input::placeholder { color: var(--label-3); }
-.filter-box input::-webkit-search-cancel-button { display: none; }
-
-.sort-pills {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--fill-3);
-}
-.sort-pills button {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--label-2);
-  transition: background-color 0.16s, color 0.16s;
-}
-.sort-pills button.on {
-  background: var(--cell);
-  color: var(--label);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-@media (prefers-color-scheme: dark) {
-  .sort-pills button.on { background: #636366; color: #fff; }
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 24px 18px;
-}
-@media (max-width: 767px) {
-  .filter-box { width: 100%; }
-  .controls { width: 100%; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 12px; }
-}
+.filter { display: flex; align-items: center; gap: 9px; width: 220px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--fill-3); color: var(--label-2); cursor: text; }
+.filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--label); }
+.filter input::placeholder { color: var(--label-3); }
+.filter input::-webkit-search-cancel-button { display: none; }
+@media (max-width: 767px) { .controls, .filter { width: 100%; } }
 </style>

@@ -153,8 +153,8 @@ async function removeItem() {
         />
         <div class="hero-scrim" />
         <div class="hero-meta">
-          <h2 class="title-2 hero-title">{{ detail.name }}</h2>
-          <p class="footnote hero-sub">
+          <h2>{{ detail.name }}</h2>
+          <p class="hero-sub">
             <template v-if="detail.year">{{ detail.year }}</template>
             <template v-if="detail.runtime_min"> · {{ detail.runtime_min }} min</template>
             <template v-if="detail.rating"> · ★ {{ detail.rating }}</template>
@@ -212,10 +212,10 @@ async function removeItem() {
         @rated="r => { detail.my_rating = r.my_rating; if (r.my_rating && finished) detail.played = true; emit('changed') }"
       />
 
-      <p v-if="detail.overview" class="callout overview">{{ detail.overview }}</p>
+      <p v-if="detail.overview" class="overview">{{ detail.overview }}</p>
 
       <div v-if="fileMetaPills.length" class="file-pills">
-        <span v-for="pill in fileMetaPills" :key="pill" class="file-pill caption">{{ pill }}</span>
+        <span v-for="pill in fileMetaPills" :key="pill" class="file-pill">{{ pill }}</span>
       </div>
 
       <p v-if="detail.genres?.length" class="footnote secondary extra">
@@ -259,12 +259,12 @@ async function removeItem() {
                 </span>
                 <Icon v-if="ep.played" name="check-circle" :size="15" class="ep-done" />
               </div>
-              <span v-if="ep.runtime_min || ep.size_bytes" class="caption secondary">
+              <span v-if="ep.runtime_min || ep.size_bytes" class="footnote secondary">
                 <template v-if="ep.runtime_min">{{ ep.runtime_min }} min</template>
                 <template v-if="ep.runtime_min && ep.size_bytes"> · </template>
                 <template v-if="ep.size_bytes">{{ formatSize(ep.size_bytes) }}</template>
               </span>
-              <span v-if="ep.overview" class="caption secondary ep-desc">{{ ep.overview }}</span>
+              <span v-if="ep.overview" class="footnote secondary ep-desc">{{ ep.overview }}</span>
             </div>
           </button>
         </div>
@@ -281,7 +281,7 @@ async function removeItem() {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   background: var(--fill-3);
 }
@@ -291,9 +291,9 @@ async function removeItem() {
   inset: 0;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.22) 55%, transparent 100%);
 }
-.hero-meta { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff; }
-.hero-title { color: #fff; }
-.hero-sub { color: rgba(255, 255, 255, 0.8); margin-top: 2px; }
+.hero-meta { position: absolute; left: 20px; right: 20px; bottom: 18px; color: #fff; }
+.hero-meta h2 { font-size: 30px; line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+.hero-sub { margin-top: 5px; font-size: 15px; color: rgba(255, 255, 255, 0.88); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .play-main { flex: 1; min-width: 160px; }
@@ -302,11 +302,12 @@ async function removeItem() {
 .delete-btn:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }
 
 
-.mine { padding: 12px 16px; border-radius: 18px; background: var(--cell); }
-.overview { color: var(--label); line-height: 1.4; }
+.mine { padding: 16px 18px; border-radius: 20px; background: var(--fill-4); }
+.overview { color: var(--label); line-height: 1.5; }
 .file-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .file-pill {
-  padding: 4px 10px;
+  padding: 4px 11px;
+  font-size: 14px;
   border-radius: 999px;
   background: var(--fill-3);
   color: var(--label-2);
@@ -320,15 +321,15 @@ async function removeItem() {
 .seasons::-webkit-scrollbar { display: none; }
 .season-pill {
   flex: none;
-  height: 32px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--fill-3);
   color: var(--label-2);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
 }
-.season-pill.on { background: var(--accent); color: #fff; }
+.season-pill.on { background: var(--accent); color: var(--on-accent); }
 
 .ep-list { display: flex; flex-direction: column; gap: 8px; }
 .ep-row {
@@ -336,18 +337,18 @@ async function removeItem() {
   gap: 12px;
   align-items: flex-start;
   padding: 8px;
-  border-radius: 14px;
-  background: var(--cell);
+  border-radius: 16px;
+  background: var(--fill-4);
   text-align: left;
   transition: background-color 0.15s;
 }
-.ep-row:hover { background: var(--fill-4); }
+.ep-row:hover { background: var(--fill-3); }
 .ep-thumb {
   position: relative;
   width: 116px;
   flex-shrink: 0;
   aspect-ratio: 16 / 9;
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--fill-3);
 }

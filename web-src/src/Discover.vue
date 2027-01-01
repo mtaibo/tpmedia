@@ -32,7 +32,7 @@ const isEs = computed(() => locale().startsWith('es'))
 
 const modeOptions = computed(() => [
   { value: 'catalog', label: t('Full catalog', 'Catálogo completo') },
-  { value: 'indexers', label: t('In my indexers', 'En mis indexadores') },
+  { value: 'indexers', label: t('Ready to download', 'Listo para descargar') },
 ])
 
 const decades = computed(() => [
@@ -133,29 +133,19 @@ const cardBadge = item => {
   if (item.state === 'available') return { text: t('In library', 'En biblioteca'), cls: 'available' }
   if (item.state === 'downloading') return { text: t('Downloading', 'Descargando'), cls: 'downloading' }
   if (item.state === 'requested') return { text: t('Requested', 'Pedida'), cls: 'requested' }
-  if (item.indexer?.available) {
-    const q = item.indexer.best_quality ? `${item.indexer.best_quality}` : t('Indexers', 'Indexadores')
-    const s = item.indexer.max_seeders ? ` · ${item.indexer.max_seeders}` : ''
-    return { text: `${q}${s}`, cls: 'indexer' }
-  }
+  if (item.indexer?.available) return { text: [t('Ready', 'Lista'), item.indexer.best_quality].filter(Boolean).join(' · '), cls: '' }
   return null
 }
 </script>
 
 <template>
-  <header class="disc-head">
-    <div class="title-block">
-      <h1 class="large-title">{{ t('Explore', 'Explorar') }}</h1>
-      <p class="footnote secondary">
-        {{ mode === 'indexers'
-          ? t('Titles verified in your Prowlarr indexers, ready to download.', 'Títulos disponibles en tus indexadores de Prowlarr, listos para bajar.')
-          : t('Recommendations of every kind, with indexer availability and streaming platforms.', 'Recomendaciones de todo tipo, con disponibilidad en tus indexadores y plataformas.') }}
-      </p>
+  <header class="view-head">
+    <div>
+      <h1>{{ t('Explore', 'Explorar') }}</h1>
+      <p>{{ mode === 'indexers' ? t('Only what can be downloaded right now.', 'Solo lo que se puede descargar ahora mismo.') : t('Ideas of every kind. If one appeals to you, ask for it.', 'Ideas de todo tipo. Si alguna te apetece, pídela.') }}</p>
     </div>
-    <button type="button" class="btn btn-glass small surprise-btn" :disabled="picking" @click="surprise">
-      <Spinner v-if="picking" :size="15" />
-      <MediaIcon v-else name="sparkles" :size="17" />
-      {{ t('What to watch?', '¿Qué veo hoy?') }}
+    <button type="button" class="btn btn-prominent" :disabled="picking" @click="surprise">
+      <Spinner v-if="picking" :size="18" style="color: inherit" /><MediaIcon v-else name="sparkles" :size="20" />{{ t('What do I watch tonight?', '¿Qué veo hoy?') }}
     </button>
   </header>
 
@@ -164,13 +154,13 @@ const cardBadge = item => {
       <Segmented v-model="mode" :options="modeOptions" />
     </div>
 
-    <div class="pills-group">
-      <div class="seg-mini">
+    <div class="filters">
+      <div class="picks">
         <button type="button" :class="{ on: kind === 'movie' }" @click="kind = 'movie'; genre = ''">{{ t('Films', 'Películas') }}</button>
         <button type="button" :class="{ on: kind === 'series' }" @click="kind = 'series'; genre = ''">{{ t('Series', 'Series') }}</button>
       </div>
 
-      <div class="seg-mini">
+      <div class="picks">
         <button type="button" :class="{ on: minRating === 0 }" @click="minRating = 0">{{ t('Any ★', 'Todas') }}</button>
         <button type="button" :class="{ on: minRating === 7 }" @click="minRating = 7">7+ ★</button>
         <button type="button" :class="{ on: minRating === 8 }" @click="minRating = 8">8+ ★</button>
@@ -180,14 +170,14 @@ const cardBadge = item => {
         <option v-for="d in decades" :key="d.value" :value="d.value">{{ d.label }}</option>
       </select>
 
-      <button v-if="isFiltered" type="button" class="clear-filters footnote" @click="clearFilters">
+      <button v-if="isFiltered" type="button" class="clear-filters" @click="clearFilters">
         {{ t('Clear', 'Limpiar') }}
       </button>
     </div>
   </div>
 
   <!-- Genre chips -->
-  <div v-if="data?.genres?.length" class="genre-bar">
+  <div v-if="data?.genres?.length" class="chips">
     <button type="button" class="chip" :class="{ on: !genre }" @click="genre = ''">
       {{ t('All genres', 'Todos los géneros') }}
     </button>
@@ -204,10 +194,10 @@ const cardBadge = item => {
   </div>
 
   <!-- Gentle TMDB setup banner when no key yet -->
-  <div v-if="data && !data.has_tmdb" class="tmdb-tip footnote">
+  <div v-if="data && !data.has_tmdb" class="tmdb-tip">
     <Icon name="info" :size="16" class="tip-ico" />
     <span>
-      {{ t('Showing Radarr & Prowlarr recommendations. Add a free TMDB key in Settings to unlock streaming platforms (Netflix, Prime, Disney+…), series discovery and full genre browsing.', 'Mostrando recomendaciones de Radarr y Prowlarr. Añade una clave gratuita de TMDB en Ajustes para ver plataformas (Netflix, Prime, Disney+…), explorar series y el catálogo completo por géneros.') }}
+      {{ t('With a free TMDB key there are more ideas, series too, and you see which platform has each one.', 'Con una clave gratuita de TMDB hay más ideas, también de series, y ves en qué plataforma está cada una.') }}
     </span>
     <button type="button" class="tip-btn" @click="emit('open-settings')">{{ t('Add key', 'Añadir clave') }}</button>
   </div>
@@ -235,7 +225,7 @@ const cardBadge = item => {
       <button type="button" class="btn btn-bordered small" @click="clearFilters">{{ t('Clear filters', 'Quitar filtros') }}</button>
     </div>
     <template v-else>
-      <div class="grid">
+      <div class="posters">
         <div
           v-for="item in items"
           :key="`${item.kind}-${item.tmdb_id || item.tvdb_id || item.title}`"
@@ -247,17 +237,16 @@ const cardBadge = item => {
         >
           <div class="art">
             <img v-if="item.poster" :src="item.poster" :alt="item.title" loading="lazy" decoding="async" />
-            <Icon v-else name="film" :size="30" class="none" />
-            <span v-if="item.rating" class="rating-pill caption">★ {{ item.rating }}</span>
-            <span v-if="cardBadge(item)" class="tag caption" :class="cardBadge(item).cls">{{ cardBadge(item).text }}</span>
+            <Icon v-else name="film" :size="30" />
+            <span v-if="cardBadge(item)" class="on-art state" :class="cardBadge(item).cls">{{ cardBadge(item).text }}</span>
           </div>
-          <span class="subheadline name">{{ item.title }}</span>
-          <span class="footnote secondary sub">{{ item.year || '' }}<template v-if="item.genres?.length"> · {{ item.genres[0] }}</template></span>
+          <span class="poster-name">{{ item.title }}</span>
+          <span class="poster-sub">{{ [item.year, item.genres?.[0], item.rating && `★ ${item.rating}`].filter(Boolean).join(' · ') }}</span>
         </div>
       </div>
 
       <div v-if="data?.has_more" class="more-row">
-        <button type="button" class="btn btn-glass medium" :disabled="loadingMore" @click="loadMore">
+        <button type="button" class="btn btn-bordered medium" :disabled="loadingMore" @click="loadMore">
           <Spinner v-if="loadingMore" :size="16" /> {{ t('Load more', 'Cargar más') }}
         </button>
       </div>
@@ -279,13 +268,13 @@ const cardBadge = item => {
 
     <section v-for="shelf in data.shelves" :key="shelf.id" class="shelf-section">
       <div class="shelf-head">
-        <h2 class="title-2">{{ isEs ? shelf.title_es : shelf.title_en }}</h2>
+        <h2>{{ isEs ? shelf.title_es : shelf.title_en }}</h2>
       </div>
       <div class="shelf">
         <div
           v-for="item in shelf.items"
           :key="`${shelf.id}-${item.tmdb_id || item.tvdb_id || item.title}`"
-          class="disc-card compact"
+          class="disc-card"
           role="button"
           tabindex="0"
           @click="openCard(item)"
@@ -293,12 +282,11 @@ const cardBadge = item => {
         >
           <div class="art">
             <img v-if="item.poster" :src="item.poster" :alt="item.title" loading="lazy" decoding="async" />
-            <Icon v-else name="film" :size="30" class="none" />
-            <span v-if="item.rating" class="rating-pill caption">★ {{ item.rating }}</span>
-            <span v-if="cardBadge(item)" class="tag caption" :class="cardBadge(item).cls">{{ cardBadge(item).text }}</span>
+            <Icon v-else name="film" :size="30" />
+            <span v-if="cardBadge(item)" class="on-art state" :class="cardBadge(item).cls">{{ cardBadge(item).text }}</span>
           </div>
-          <span class="subheadline name">{{ item.title }}</span>
-          <span class="footnote secondary sub">{{ item.year || '' }}<template v-if="item.genres?.length"> · {{ item.genres[0] }}</template></span>
+          <span class="poster-name">{{ item.title }}</span>
+          <span class="poster-sub">{{ [item.year, item.genres?.[0], item.rating && `★ ${item.rating}`].filter(Boolean).join(' · ') }}</span>
         </div>
       </div>
     </section>
@@ -318,197 +306,18 @@ const cardBadge = item => {
 </template>
 
 <style scoped>
-.disc-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.title-block p { margin-top: 4px; max-width: 560px; }
-.surprise-btn { gap: 7px; color: var(--accent); font-weight: 600; }
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.mode-seg { width: min(360px, 100%); }
-.pills-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-.seg-mini {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--fill-3);
-}
-.seg-mini button {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--label-2);
-}
-.seg-mini button.on {
-  background: var(--cell);
-  color: var(--label);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-@media (prefers-color-scheme: dark) {
-  .seg-mini button.on { background: #636366; color: #fff; }
-}
-
-.era-select {
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--fill-3);
-  color: var(--label);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.clear-filters { color: var(--accent); font-weight: 600; padding: 0 6px; }
-
-.genre-bar {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 0 14px;
-  margin-bottom: 10px;
-  scrollbar-width: none;
-}
-.genre-bar::-webkit-scrollbar { display: none; }
-.chip {
-  flex: none;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: var(--fill-3);
-  color: var(--label-2);
-  font-size: 13.5px;
-  font-weight: 500;
-  transition: background-color 0.15s, color 0.15s;
-}
-.chip:hover { background: var(--fill-2); color: var(--label); }
-.chip.on { background: var(--accent); color: #fff; font-weight: 600; }
-
-.tmdb-tip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  margin-bottom: 22px;
-  border-radius: 14px;
-  background: var(--cell);
-  color: var(--label-2);
-}
-.tip-ico { color: var(--accent); flex-shrink: 0; }
-.tmdb-tip span { flex: 1; min-width: 220px; line-height: 1.38; }
-.tip-btn { color: var(--accent); font-weight: 600; white-space: nowrap; }
-
-.center-spin { display: grid; place-items: center; padding: 64px 0; }
-.empty-actions { display: flex; gap: 10px; margin-top: 10px; }
-
-.shelf-section { margin-bottom: 30px; }
-.shelf-head { margin: 0 2px 12px; }
-.shelf {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  padding: 4px 2px 10px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.shelf::-webkit-scrollbar { display: none; }
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 22px 16px;
-}
-
-.disc-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  cursor: pointer;
-}
-.disc-card.compact {
-  flex: none;
-  width: 158px;
-  scroll-snap-align: start;
-}
-.art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--fill-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.08);
-  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
-}
-@media (prefers-color-scheme: dark) {
-  .art { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.42); }
-}
-@media (hover: hover) {
-  .disc-card:hover .art { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22); }
-}
-.disc-card:active .art { transform: scale(0.97); }
-.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.none { color: var(--label-3); }
-
-.rating-pill {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(16, 16, 20, 0.72);
-  color: #ffd60a;
-  font-weight: 700;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-.tag {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  max-width: calc(100% - 16px);
-  padding: 3px 8px;
-  border-radius: 999px;
-  color: #fff;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  background: rgba(0, 0, 0, 0.65);
-}
-.tag.available { background: color-mix(in srgb, var(--green) 90%, transparent); }
-.tag.downloading { background: color-mix(in srgb, var(--blue) 90%, transparent); }
-.tag.indexer { background: color-mix(in srgb, var(--teal) 88%, transparent); }
-
-.name { color: var(--label); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
-.sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
-
-.more-row { display: flex; justify-content: center; margin-top: 26px; }
-
-@media (max-width: 767px) {
-  .disc-card.compact { width: 122px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 18px 12px; }
-}
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.mode-seg { width: min(400px, 100%); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.era-select { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background-color: var(--fill-3); color: var(--label); font-size: 15px; font-weight: 500; cursor: pointer; }
+.clear-filters { padding: 8px 10px; font-size: 15px; font-weight: 600; color: var(--accent); }
+.tmdb-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 28px; padding: 16px 20px; border-radius: 20px; font-size: 15px; background: var(--fill-4); color: var(--label-2); }
+.tip-ico { flex-shrink: 0; color: var(--accent); }
+.tmdb-tip span { flex: 1; min-width: 220px; }
+.tip-btn { font-weight: 600; white-space: nowrap; color: var(--accent); }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.state { left: 8px; bottom: 8px; }
+.state.available { background: #2c7d42; }
+.state.downloading { background: #2457d6; }
+.more-row { display: flex; justify-content: center; margin-top: 30px; }
 </style>

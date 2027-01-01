@@ -73,6 +73,6 @@ function onKey(e) {
 .stars.busy { opacity: 0.6; }
 .star { position: relative; display: block; flex: none; color: var(--fill-2); }
 .star svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
-.on { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--yellow); }
+.on { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: light-dark(#e5a400, #ffcf3f); }
 .on svg { max-width: none; }
 </style>

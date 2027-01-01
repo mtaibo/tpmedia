@@ -4,10 +4,7 @@ import Icon from '@ui/Icon.vue'
 import { t } from '@ui/i18n.js'
 import MediaIcon from './MediaIcon.vue'
 
-const props = defineProps({
-  item: { type: Object, required: true },
-  compact: { type: Boolean, default: false },
-})
+const props = defineProps({ item: { type: Object, required: true } })
 const emit = defineEmits(['play', 'info'])
 
 const loaded = ref(false)
@@ -29,263 +26,37 @@ function onCardClick() {
 </script>
 
 <template>
-  <div class="poster-card" :class="{ compact }">
-    <div
-      class="art"
-      role="button"
-      tabindex="0"
-      :aria-label="item.name"
-      @click="onCardClick"
-      @keydown.enter.prevent="onCardClick"
-      @keydown.space.prevent="onCardClick"
-    >
-      <img
-        v-if="item.image && !broken"
-        :src="item.image"
-        :alt="item.name"
-        loading="lazy"
-        decoding="async"
-        :class="{ ready: loaded }"
-        @load="loaded = true"
-        @error="broken = true"
-      />
-      <div v-if="!item.image || broken" class="fallback">
-        <Icon :name="item.kind === 'series' ? 'pages' : 'film'" :size="28" class="fallback-icon" />
-        <span class="caption fallback-title">{{ item.name }}</span>
-      </div>
+  <div class="poster-card">
+    <div class="art" role="button" tabindex="0" :aria-label="item.name" @click="onCardClick" @keydown.enter.prevent="onCardClick" @keydown.space.prevent="onCardClick">
+      <img v-if="item.image && !broken" :src="item.image" :alt="item.name" loading="lazy" decoding="async" :class="{ ready: loaded }" @load="loaded = true" @error="broken = true" />
+      <span v-else class="fallback"><Icon :name="item.kind === 'series' ? 'pages' : 'film'" :size="28" />{{ item.name }}</span>
 
-      <span class="scrim" aria-hidden="true">
-        <span class="play-badge">
-          <MediaIcon :name="item.kind === 'series' && item.type === 'Series' ? 'tv' : 'play'" :size="20" />
-        </span>
-      </span>
+      <span class="play" aria-hidden="true"><MediaIcon :name="item.kind === 'series' && item.type === 'Series' ? 'tv' : 'play'" :size="22" /></span>
 
-      <button
-        v-if="item.kind === 'movie'"
-        type="button"
-        class="more-btn"
-        :title="t('Details', 'Detalles')"
-        :aria-label="t('Details', 'Detalles')"
-        @click.stop="emit('info', item)"
-      >
-        <Icon name="ellipsis" :size="15" />
-      </button>
+      <button v-if="item.kind === 'movie'" type="button" class="more" :title="t('Details', 'Detalles')" :aria-label="t('Details', 'Detalles')" @click.stop="emit('info', item)" @keydown.enter.stop @keydown.space.stop><Icon name="ellipsis" :size="17" /></button>
 
-      <span v-if="item.played" class="watched-dot" :title="t('Watched', 'Vista')">
-        <Icon name="checkmark" :size="11" :weight="3" />
-      </span>
-      <span v-else-if="item.unplayed_count > 0 && item.kind === 'series'" class="count-pill">
-        {{ item.unplayed_count }}
-      </span>
-
-      <span v-if="item.progress > 0 && !item.played" class="progress-bar">
-        <span :style="{ width: `${Math.min(100, item.progress)}%` }" />
-      </span>
+      <span v-if="item.played" class="on-art mark" :title="t('Watched', 'Vista')"><Icon name="checkmark" :size="13" :weight="3" /></span>
+      <span v-else-if="item.unplayed_count > 0 && item.kind === 'series'" class="on-art mark">{{ t(`${item.unplayed_count} left`, `Quedan ${item.unplayed_count}`) }}</span>
+      <span v-if="item.progress > 0 && !item.played" class="seen-bar"><i :style="{ width: `${Math.min(100, item.progress)}%` }" /></span>
     </div>
 
-    <div class="meta" @click="onCardClick">
-      <span class="subheadline name">{{ item.name }}</span>
-      <span class="footnote secondary sub">
-        <template v-if="item.year">{{ item.year }}</template>
-        <template v-if="item.year && item.runtime_min"> · </template>
-        <template v-if="item.runtime_min">{{ item.runtime_min }} min</template>
-      </span>
+    <div @click="onCardClick">
+      <span class="poster-name">{{ item.name }}</span>
+      <span class="poster-sub">{{ [item.year, item.runtime_min && `${item.runtime_min} min`].filter(Boolean).join(' · ') }}</span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.poster-card {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  width: 100%;
-}
-.poster-card.compact {
-  flex: none;
-  width: 162px;
-  scroll-snap-align: start;
-}
-.art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--fill-3);
-  cursor: pointer;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.08);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
-}
-@media (prefers-color-scheme: dark) {
-  .art {
-    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 20px rgba(0, 0, 0, 0.45);
-  }
-}
-@media (hover: hover) {
-  .art:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 28px rgba(0, 0, 0, 0.22);
-  }
-}
-.art:active { transform: scale(0.97); }
-.art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  opacity: 0;
-  transition: opacity 0.28s ease;
-}
+.art img { opacity: 0; transition: opacity 0.28s; }
 .art img.ready { opacity: 1; }
-
-.fallback {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px;
-  text-align: center;
-  background: linear-gradient(160deg, var(--fill-3), var(--fill-2));
-}
-.fallback-icon { color: var(--label-3); }
-.fallback-title {
-  color: var(--label-2);
-  font-weight: 600;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.scrim {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .art:hover .scrim,
-  .art:focus-visible .scrim { opacity: 1; }
-}
-.play-badge {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  color: #000;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
-  transform: scale(0.92);
-  transition: transform 0.22s var(--spring);
-}
-@media (hover: hover) {
-  .art:hover .play-badge { transform: scale(1); }
-}
-
-.more-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(24, 24, 28, 0.72);
-  color: #fff;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  opacity: 0;
-  transition: opacity 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
-}
-.more-btn:hover { background: rgba(24, 24, 28, 0.92); transform: scale(1.06); }
-@media (hover: hover) {
-  .art:hover .more-btn,
-  .art:focus-within .more-btn { opacity: 1; }
-}
-@media (hover: none) {
-  .more-btn { opacity: 0.9; }
-}
-
-.watched-dot {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--green) 90%, transparent);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-.count-pill {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: rgba(20, 20, 24, 0.76);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.progress-bar {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.3);
-  overflow: hidden;
-}
-.progress-bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 2px;
-}
-
-.meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 0 2px;
-  cursor: pointer;
-}
-.name {
-  color: var(--label);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sub {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 767px) {
-  .poster-card.compact { width: 122px; }
-}
+.fallback { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px; font-size: 14px; line-height: 1.3; font-weight: 600; text-align: center; color: var(--label-2); overflow-wrap: anywhere; }
+.play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.34); opacity: 0; transition: opacity 0.18s; }
+@media (hover: hover) { .art:hover .play { opacity: 1; } }
+.art:focus-visible .play { opacity: 1; }
+.more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; background: rgba(18, 18, 22, 0.74); }
+.more:hover { background: rgba(18, 18, 22, 0.94); }
+@media (hover: hover) { .more { opacity: 0; transition: opacity 0.16s; } .art:hover .more, .art:focus-within .more { opacity: 1; } }
+.mark { top: 8px; left: 8px; }
+.mark:has(svg) { padding: 5px; }
 </style>

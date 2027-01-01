@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '@ui/Icon.vue'
 import { t } from '@ui/i18n.js'
 import ArchiveCard from './ArchiveCard.vue'
@@ -36,243 +36,103 @@ async function load() {
 onMounted(load)
 watch(() => props.refresh, load)
 
+// What to put on first: what was left halfway or, with nothing halfway, the newest film not seen yet.
+const first = computed(() => data.value?.resume[0] || data.value?.movies.find(m => !m.played) || data.value?.movies[0])
+const halfway = computed(() => first.value === data.value?.resume[0])
+const rest = computed(() => data.value.resume.slice(1))
+const left = i => [i.episode, i.remaining_min && t(`${i.remaining_min} min left`, `quedan ${i.remaining_min} min`)].filter(Boolean).join(' · ')
+
 const empty = d => d && !archive.value.length && !d.resume.length && !d.movies.length && !d.series.length
 </script>
 
 <template>
-  <header class="view-head">
-    <div>
-      <h1 class="large-title">{{ t('Home', 'Inicio') }}</h1>
-    </div>
-    <span v-if="data?.stale" class="badge orange">{{ t('Cached library', 'Caché local') }}</span>
-  </header>
-
   <div v-if="!data && failed" class="empty">
     <Icon name="warning" :size="40" class="empty-icon" />
-    <h3>{{ t('Media isn’t answering yet', 'Media aún no responde') }}</h3>
+    <h3>{{ t('TPMedia isn’t answering yet', 'TPMedia aún no responde') }}</h3>
     <p>{{ t('It may still be starting. Try again in a moment.', 'Puede que aún esté arrancando. Vuelve a intentarlo en un momento.') }}</p>
-    <button type="button" class="btn btn-bordered small retry" @click="load">{{ t('Retry', 'Reintentar') }}</button>
+    <button type="button" class="btn btn-bordered small" @click="load">{{ t('Retry', 'Reintentar') }}</button>
   </div>
 
   <div v-else-if="empty(data)" class="empty">
     <Icon name="film" :size="44" class="empty-icon" />
     <h3>{{ t('Nothing to watch yet', 'Aún no hay nada que ver') }}</h3>
     <p>{{ t('Look for a film or a series and ask for it.', 'Busca una película o una serie y pídela.') }}</p>
-    <button type="button" class="btn btn-prominent medium" @click="emit('navigate', 'search')">
-      {{ t('Search', 'Buscar') }}
-    </button>
+    <button type="button" class="btn btn-prominent medium" @click="emit('navigate', 'search')">{{ t('Search', 'Buscar') }}</button>
   </div>
 
   <template v-else-if="data">
-    <section v-if="data.resume.length" class="shelf-section">
-      <div class="shelf-head">
-        <h2 class="title-2">{{ t('Continue watching', 'Seguir viendo') }}</h2>
-      </div>
-      <div class="shelf">
-        <div
-          v-for="i in data.resume"
-          :key="i.id"
-          class="wide-card"
-          role="button"
-          tabindex="0"
-          @click="emit('play', i)"
-          @keydown.enter.prevent="emit('play', i)"
-        >
-          <div class="wide-art">
-            <img :src="i.backdrop" :alt="i.name" loading="lazy" decoding="async" @error="e => { if (e.target.src !== i.image) e.target.src = i.image }" />
-            <span class="wide-scrim" aria-hidden="true">
-              <span class="play-pill"><MediaIcon name="play" :size="18" /></span>
-            </span>
-            <span class="wide-grad" aria-hidden="true" />
-            <span class="wide-bar"><span :style="{ width: `${Math.min(100, i.progress)}%` }" /></span>
-          </div>
-          <div class="wide-meta">
-            <span class="subheadline name">{{ i.name }}</span>
-            <span class="footnote secondary sub">
-              <template v-if="i.episode">{{ i.episode }}</template>
-              <template v-if="i.episode && i.remaining_min"> · </template>
-              <template v-if="i.remaining_min">{{ t(`${i.remaining_min} min left`, `Quedan ${i.remaining_min} min`) }}</template>
-            </span>
-          </div>
+    <section v-if="first" class="first">
+      <img :key="first.id" :src="first.backdrop" alt="" @error="e => { if (e.target.src !== first.image) e.target.src = first.image }" />
+      <div>
+        <h1>{{ first.name }}</h1>
+        <p>{{ halfway ? left(first) : [first.year, first.runtime_min && `${first.runtime_min} min`].filter(Boolean).join(' · ') }}</p>
+        <div class="do">
+          <button type="button" class="watch" @click="emit('play', first)"><MediaIcon name="play" :size="19" />{{ halfway ? t('Go on watching', 'Seguir viendo') : t('Watch', 'Ver') }}</button>
+          <button v-if="first.kind === 'movie'" type="button" @click="emit('info', first)">{{ t('Details', 'Detalles') }}</button>
         </div>
+      </div>
+      <i v-if="halfway" class="far" aria-hidden="true"><i :style="{ width: `${Math.min(100, first.progress)}%` }" /></i>
+    </section>
+    <p v-if="data.stale" class="stale secondary">{{ t('The library isn’t answering: this is what it had last time.', 'La biblioteca no responde: esto es lo que había la última vez.') }}</p>
+
+    <section v-if="rest.length" class="shelf-section">
+      <div class="shelf-head"><h2>{{ t('Also halfway', 'También a medias') }}</h2></div>
+      <div class="shelf wides">
+        <button v-for="i in rest" :key="i.id" type="button" class="wide" @click="emit('play', i)">
+          <span class="wide-art">
+            <img :src="i.backdrop" :alt="i.name" loading="lazy" decoding="async" @error="e => { if (e.target.src !== i.image) e.target.src = i.image }" />
+            <span class="wide-play" aria-hidden="true"><MediaIcon name="play" :size="24" /></span>
+            <span class="seen-bar"><i :style="{ width: `${Math.min(100, i.progress)}%` }" /></span>
+          </span>
+          <span class="poster-name">{{ i.name }}</span>
+          <span class="poster-sub">{{ left(i) }}</span>
+        </button>
       </div>
     </section>
 
     <section v-if="data.movies.length" class="shelf-section">
-      <div class="shelf-head">
-        <h2 class="title-2">{{ t('Films', 'Películas') }}</h2>
-        <button type="button" class="btn btn-plain see-all" @click="emit('navigate', 'movies')">
-          {{ t('See all', 'Ver todo') }}
-          <Icon name="chevron-right" :size="15" :weight="2.4" />
-        </button>
-      </div>
-      <div class="shelf">
-        <PosterCard
-          v-for="m in data.movies"
-          :key="m.id"
-          :item="m"
-          compact
-          @play="emit('play', $event)"
-          @info="emit('info', $event)"
-        />
-      </div>
+      <div class="shelf-head"><h2>{{ t('Films', 'Películas') }}</h2><button type="button" @click="emit('navigate', 'movies')">{{ t('See all', 'Ver todas') }}</button></div>
+      <div class="shelf"><PosterCard v-for="m in data.movies" :key="m.id" :item="m" @play="emit('play', $event)" @info="emit('info', $event)" /></div>
     </section>
 
     <section v-if="data.series.length" class="shelf-section">
-      <div class="shelf-head">
-        <h2 class="title-2">{{ t('Series', 'Series') }}</h2>
-        <button type="button" class="btn btn-plain see-all" @click="emit('navigate', 'series')">
-          {{ t('See all', 'Ver todo') }}
-          <Icon name="chevron-right" :size="15" :weight="2.4" />
-        </button>
-      </div>
-      <div class="shelf">
-        <PosterCard
-          v-for="s in data.series"
-          :key="s.id"
-          :item="s"
-          compact
-          @play="emit('play', $event)"
-          @info="emit('info', $event)"
-        />
-      </div>
+      <div class="shelf-head"><h2>{{ t('Series', 'Series') }}</h2><button type="button" @click="emit('navigate', 'series')">{{ t('See all', 'Ver todas') }}</button></div>
+      <div class="shelf"><PosterCard v-for="s in data.series" :key="s.id" :item="s" @play="emit('play', $event)" @info="emit('info', $event)" /></div>
     </section>
 
     <section v-if="archive.length" class="shelf-section">
-      <div class="shelf-head">
-        <h2 class="title-2">{{ t('Archive', 'Archivo') }}</h2>
-        <button type="button" class="btn btn-plain see-all" @click="emit('navigate', 'archive')">
-          {{ t('See all', 'Ver todo') }}
-          <Icon name="chevron-right" :size="15" :weight="2.4" />
-        </button>
-      </div>
-      <div class="shelf">
-        <ArchiveCard v-for="a in archive" :key="a.archive_id" :item="a" compact @open="emit('archive', $event)" />
-      </div>
+      <div class="shelf-head"><h2>{{ t('Archive', 'Archivo') }}</h2><button type="button" @click="emit('navigate', 'archive')">{{ t('See all', 'Ver todo') }}</button></div>
+      <div class="shelf"><ArchiveCard v-for="a in archive" :key="a.archive_id" :item="a" @open="emit('archive', $event)" /></div>
     </section>
   </template>
 </template>
 
 <style scoped>
-.view-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.retry { margin-top: 10px; }
-.shelf-section { margin-bottom: 32px; }
-.shelf-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 2px 14px;
-}
-.see-all {
-  min-height: 30px;
-  font-size: 15px;
-  font-weight: 500;
-  gap: 2px;
-  padding: 0 4px;
-}
+/* It fills the top of the panel, edge to edge. */
+.first { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(360px, 54vh, 620px); margin: -30px calc(-1 * var(--side)) 32px; padding: 40px var(--side); overflow: hidden; color: #fff; background: #1b1d22; }
+.first > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.first::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 20%, rgba(8, 10, 16, 0.78)); }
+.first h1 { max-width: 18ch; font-size: clamp(34px, 4.8vw, 64px); line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.first p::first-letter, .poster-sub::first-letter { text-transform: uppercase; }
+.first p { margin-top: 10px; font-size: 18px; color: rgba(255, 255, 255, 0.9); }
+.do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.do button { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, 0.2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.do button:hover { background: rgba(255, 255, 255, 0.3); }
+.do .watch, .do .watch:hover { padding-left: 18px; color: #14161b; background: #fff; }
+.far { position: absolute; inset: auto 0 0; height: 5px; background: rgba(255, 255, 255, 0.28); }
+.far i { display: block; height: 100%; background: #fff; }
+.stale { margin: -14px 0 24px; }
 
-.shelf {
-  display: flex;
-  gap: 18px;
-  overflow-x: auto;
-  padding: 4px 2px 12px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.shelf::-webkit-scrollbar { display: none; }
-
-.wide-card {
-  flex: none;
-  width: 300px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  cursor: pointer;
-  scroll-snap-align: start;
-}
-.wide-art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--fill-3);
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.1);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
-}
-@media (prefers-color-scheme: dark) {
-  .wide-art {
-    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 20px rgba(0, 0, 0, 0.45);
-  }
-}
-@media (hover: hover) {
-  .wide-card:hover .wide-art {
-    transform: translateY(-2px);
-    box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 28px rgba(0, 0, 0, 0.24);
-  }
-}
-.wide-card:active .wide-art { transform: scale(0.98); }
-.wide-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wide-grad {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 44px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
-  pointer-events: none;
-}
-.wide-scrim {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.24);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-@media (hover: hover) {
-  .wide-card:hover .wide-scrim { opacity: 1; }
-}
-.play-pill {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  color: #000;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
-}
-.wide-bar {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.32);
-  overflow: hidden;
-}
-.wide-bar span {
-  display: block;
-  height: 100%;
-  background: #fff;
-  border-radius: 2px;
-}
-.wide-meta { display: flex; flex-direction: column; gap: 1px; padding: 0 2px; }
-.name { color: var(--label); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wides > * { width: 290px; }
+.wide { text-align: left; }
+.wide-art { position: relative; display: block; aspect-ratio: 16 / 9; margin-bottom: 9px; border-radius: 16px; overflow: hidden; background: var(--fill-3); }
+.wide-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wide-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.34); opacity: 0; transition: opacity 0.18s; }
+@media (hover: hover) { .wide:hover .wide-play { opacity: 1; } }
 
 @media (max-width: 767px) {
-  .shelf { gap: 14px; }
-  .wide-card { width: 256px; }
+  .first { min-height: 340px; margin: 0 0 26px; padding: 22px 20px; border-radius: var(--radius-card); }
+  .first p { font-size: 16px; margin-top: 7px; }
+  .wides > * { width: 230px; }
 }
 </style>

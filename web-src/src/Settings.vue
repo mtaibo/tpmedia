@@ -120,7 +120,7 @@ const usedPct = computed(() => (disk.value?.total ? Math.round(((disk.value.tota
 
 <template>
   <header class="view-head">
-    <h1 class="large-title">{{ t('Devices & settings', 'Dispositivos y ajustes') }}</h1>
+    <h1>{{ t('TVs & settings', 'Teles y ajustes') }}</h1>
   </header>
 
   <div class="column">
@@ -138,7 +138,7 @@ const usedPct = computed(() => (disk.value?.total ? Math.round(((disk.value.tota
           @keydown.enter="approve"
         />
         <button type="button" class="btn btn-prominent small" :disabled="code.length < 4 || approving" @click="approve">
-          <Spinner v-if="approving" :size="14" style="color: #fff" /> {{ t('Approve', 'Aprobar') }}
+          <Spinner v-if="approving" :size="14" style="color: inherit" /> {{ t('Approve', 'Aprobar') }}
         </button>
       </div>
     </ListSection>
@@ -205,7 +205,7 @@ const usedPct = computed(() => (disk.value?.total ? Math.round(((disk.value.tota
           @keydown.enter="saveDiscover(false)"
         />
         <button type="button" class="btn btn-prominent small" :disabled="savingDiscover" @click="saveDiscover(false)">
-          <Spinner v-if="savingDiscover" :size="14" style="color: #fff" /> {{ t('Save', 'Guardar') }}
+          <Spinner v-if="savingDiscover" :size="14" style="color: inherit" /> {{ t('Save', 'Guardar') }}
         </button>
       </div>
       <ListRow
@@ -262,10 +262,9 @@ const usedPct = computed(() => (disk.value?.total ? Math.round(((disk.value.tota
 </template>
 
 <style scoped>
-.view-head { margin-bottom: 22px; }
-.column { max-width: 680px; }
+.column { max-width: 760px; }
 .qc { gap: 12px; }
-.qc .row-input { flex: 1; font-size: 17px; letter-spacing: 2px; }
+.qc .row-input { flex: 1; font-size: 17px; letter-spacing: 0.12em; }
 .qc .row-input::placeholder { letter-spacing: 0; }
 .qc .btn { gap: 6px; }
 

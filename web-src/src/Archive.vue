@@ -40,23 +40,26 @@ const filters = computed(() => [
   { id: 'unrated', label: t('Not rated', 'Sin nota') },
 ].map(f => ({ ...f, count: (items.value || []).filter(tests[f.id]).length })).filter(f => f.id === 'all' || f.count))
 
-const shown = computed(() => {
-  const out = (items.value || []).filter(tests[show.value])
+const pick = id => {
+  const out = (items.value || []).filter(tests[id])
   if (sort.value === 'rating') out.sort((a, b) => (b.my_rating || 0) - (a.my_rating || 0))
   else if (sort.value === 'title') out.sort((a, b) => a.name.localeCompare(b.name))
   return out
-})
+}
+// With everything showing, a row for each state that slides sideways; one state alone fills the page.
+const rows = computed(() => filters.value.filter(f => ['watching', 'watched', 'saved'].includes(f.id))
+  .sort((a, b) => (b.id === 'watching') - (a.id === 'watching')).map(f => ({ ...f, items: pick(f.id) })))
 watch(filters, list => { if (!list.some(f => f.id === show.value)) show.value = 'all' })
 </script>
 
 <template>
-  <header class="head">
+  <header class="view-head">
     <div>
-      <h1 class="large-title">{{ t('Archive', 'Archivo') }}</h1>
-      <p class="footnote secondary">{{ t('Everything you’ve seen, with your ratings, on the disk or not.', 'Todo lo que has visto, con tus notas, esté o no en el disco.') }}</p>
+      <h1>{{ t('Archive', 'Archivo') }} <small v-if="items?.length">{{ items.length }}</small></h1>
+      <p>{{ t('Everything you’ve seen, with your ratings, on the disk or not.', 'Todo lo que has visto, con tus notas, esté o no en el disco.') }}</p>
     </div>
-    <div v-if="items?.length" class="pills">
-      <button type="button" :class="{ on: sort === 'recent' }" @click="sort = 'recent'">{{ t('Recent', 'Recientes') }}</button>
+    <div v-if="items?.length" class="picks">
+      <button type="button" :class="{ on: sort === 'recent' }" @click="sort = 'recent'">{{ t('Newest', 'Recientes') }}</button>
       <button type="button" :class="{ on: sort === 'rating' }" @click="sort = 'rating'">{{ t('Best rated', 'Mejor nota') }}</button>
       <button type="button" :class="{ on: sort === 'title' }" @click="sort = 'title'">A–Z</button>
     </div>
@@ -64,7 +67,7 @@ watch(filters, list => { if (!list.some(f => f.id === show.value)) show.value = 
 
   <div v-if="filters.length > 1" class="chips">
     <button v-for="f in filters" :key="f.id" type="button" class="chip" :class="{ on: show === f.id }" @click="show = f.id">
-      {{ f.label }} <span class="n">{{ f.count }}</span>
+      {{ f.label }} <small>{{ f.count }}</small>
     </button>
   </div>
 
@@ -74,31 +77,28 @@ watch(filters, list => { if (!list.some(f => f.id === show.value)) show.value = 
     <p>{{ failed }}</p>
     <button type="button" class="btn btn-bordered small" @click="load">{{ t('Retry', 'Reintentar') }}</button>
   </div>
-  <div v-else-if="!items" class="center"><Spinner :size="24" /></div>
+  <div v-else-if="!items" class="center-spin"><Spinner :size="24" /></div>
   <div v-else-if="!items.length" class="empty">
     <Icon name="tray" :size="44" class="empty-icon" />
     <h3>{{ t('Nothing here yet', 'Aún no hay nada') }}</h3>
     <p>{{ t('What you watch is kept here by itself. You can also search for a film you’ve already seen and rate it.', 'Lo que veas se guarda aquí solo. También puedes buscar una película que ya hayas visto y ponerle nota.') }}</p>
     <button type="button" class="btn btn-prominent medium" @click="emit('search')">{{ t('Search', 'Buscar') }}</button>
   </div>
-  <div v-else class="grid">
-    <ArchiveCard v-for="i in shown" :key="i.archive_id" :item="i" @open="emit('open', $event)" />
+  <template v-else-if="show === 'all'">
+    <section v-for="r in rows" :key="r.id" class="shelf-section">
+      <div class="shelf-head"><h2>{{ r.label }}</h2><button type="button" @click="show = r.id">{{ t('See all', 'Ver todas') }}</button></div>
+      <div class="shelf small"><ArchiveCard v-for="i in r.items" :key="i.archive_id" :item="i" @open="emit('open', $event)" /></div>
+    </section>
+  </template>
+  <div v-else class="posters small">
+    <ArchiveCard v-for="i in pick(show)" :key="i.archive_id" :item="i" @open="emit('open', $event)" />
   </div>
 </template>
 
 <style scoped>
-.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
-.head p { margin-top: 4px; }
-.pills { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fill-3); }
-.pills button { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--label-2); }
-.pills button.on { background: var(--cell); color: var(--label); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
-@media (prefers-color-scheme: dark) { .pills button.on { background: #636366; color: #fff; } }
-.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 20px; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; height: 32px; padding: 0 13px; border-radius: 999px; background: var(--fill-3); color: var(--label-2); font-size: 13.5px; font-weight: 500; }
-.chip.on { background: var(--accent); color: #fff; font-weight: 600; }
-.n { opacity: 0.65; font-variant-numeric: tabular-nums; margin-left: 2px; }
-.center { display: grid; place-items: center; padding: 64px 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 24px 18px; }
-@media (max-width: 767px) { .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 12px; } }
+/* Smaller than the library's: here there are many, and they're to look back at. */
+.shelf.small { gap: 14px; }
+.shelf.small > * { width: 124px; }
+.posters.small { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 22px 14px; }
+@media (max-width: 767px) { .shelf.small > * { width: 104px; } .posters.small { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 10px; } }
 </style>
